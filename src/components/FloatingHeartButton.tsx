@@ -171,7 +171,7 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
           if (!draggedRef.current) onTap();
         }}
         initial={false}
-        animate={hidden ? { scale: 0.3, opacity: 0, filter: "blur(6px)" } : { scale: 1, opacity: 1, filter: "blur(0px)" }}
+        animate={hidden ? { scale: 0.3, opacity: 0 } : { scale: 1, opacity: 1 }}
         transition={ios.bouncy}
         style={{ scaleX, scaleY }}
         className={`liquid-glass-tint liquid-shimmer w-full h-full rounded-[22px] flex items-center justify-center text-white ${
