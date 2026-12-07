@@ -181,11 +181,11 @@ const ConsultationWidget = () => {
           <motion.div
             role="dialog"
             aria-label="Konsultasi AMARTA"
-            initial={{ opacity: 0, scale: 0.2, filter: "blur(12px)", borderRadius: 22, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
-            animate={{ opacity: 1, scale: 1, filter: "blur(0px)", borderRadius: 35, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
-            exit={{ opacity: 0, scale: 0.2, filter: "blur(12px)", borderRadius: 22, transition: { ...ios.snappy, opacity: { duration: 0.2 } } }}
+            initial={{ opacity: 0, scale: 0.3, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
+            animate={{ opacity: 1, scale: 1, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
+            exit={{ opacity: 0, scale: 0.3, transition: { ...ios.snappy, opacity: { duration: 0.2 } } }}
             transition={{ ...ios.sheet, opacity: { duration: 0.25 } }}
-            className="pointer-events-auto absolute liquid-glass-thick overflow-hidden flex flex-col transform-gpu"
+            className="pointer-events-auto absolute liquid-glass-thick overflow-hidden flex flex-col transform-gpu rounded-[35px] will-change-transform"
             style={{ transformOrigin: panel.origin }}
           >
             <AnimatePresence>
@@ -214,7 +214,7 @@ const ConsultationWidget = () => {
             <div className="flex-1 overflow-hidden flex flex-col relative">
               <AnimatePresence mode="wait">
                 {activeTab === "booking" ? (
-                  <motion.div key="booking" initial={{ x: -40, opacity: 0, filter: "blur(4px)" }} animate={{ x: 0, opacity: 1, filter: "blur(0px)" }} exit={{ x: -40, opacity: 0, filter: "blur(4px)" }} transition={ios.smooth} className="p-4 sm:p-6 overflow-y-auto h-full">
+                  <motion.div key="booking" initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -40, opacity: 0 }} transition={ios.smooth} className="p-4 sm:p-6 overflow-y-auto h-full">
                     {bookingData ? (
                       <div className="relative p-5 bg-white/50 dark:bg-black/30 rounded-[28px] border border-white/40 space-y-4 shadow-sm overflow-hidden text-foreground">
                         <AnimatePresence>
@@ -256,7 +256,7 @@ const ConsultationWidget = () => {
                     )}
                   </motion.div>
                 ) : (
-                  <motion.div key="chat" initial={{ x: 40, opacity: 0, filter: "blur(4px)" }} animate={{ x: 0, opacity: 1, filter: "blur(0px)" }} exit={{ x: 40, opacity: 0, filter: "blur(4px)" }} transition={ios.smooth} className="flex-1 flex flex-col h-full overflow-hidden">
+                  <motion.div key="chat" initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={ios.smooth} className="flex-1 flex flex-col h-full overflow-hidden">
                     {!isConfirmed ? (
                       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
                         <div className="w-16 h-16 bg-orange-500/10 rounded-full flex items-center justify-center border border-orange-500/20"><AlertCircle className="w-8 h-8 text-orange-500" /></div>
@@ -372,8 +372,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <main className="flex-1 w-full z-10 overflow-y-auto scroll-smooth flex flex-col pt-safe">
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={ios.smooth}
           className="flex-1 w-full pt-6 sm:pt-10 pb-32"
         >

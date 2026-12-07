@@ -73,7 +73,19 @@ const VoiceAnalysisPage = () => {
   const [timer, setTimer] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
-  const [levels, setLevels] = useState<number[]>(() => new Array(BAR_COUNT).fill(0));
+  // Batang gelombang digerakkan langsung lewat DOM (tanpa render ulang React tiap frame)
+  const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const smoothLevels = useRef<number[]>(new Array(BAR_COUNT).fill(0));
+  const setBars = (levels: number[]) => {
+    levels.forEach((lv, i) => {
+      // Penghalusan: naik cepat, turun pelan (seperti meter audio di iOS)
+      const prev = smoothLevels.current[i];
+      const next = lv > prev ? prev + (lv - prev) * 0.6 : prev + (lv - prev) * 0.18;
+      smoothLevels.current[i] = next;
+      const el = barRefs.current[i];
+      if (el) el.style.transform = `scaleY(${Math.max(0.06, next).toFixed(3)})`;
+    });
+  };
   const [micError, setMicError] = useState<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -163,8 +175,9 @@ const VoiceAnalysisPage = () => {
         for (let j = 0; j < step; j++) sum += data[i * step + j];
         halfLevels.push(Math.min(1, sum / step / 200));
       }
-      // Cerminkan agar gelombang simetris dari tengah
-      setLevels([...halfLevels.slice().reverse(), ...halfLevels]);
+      // Cerminkan agar gelombang simetris dari tengah; saat dijeda, batang turun perlahan
+      const paused = audioContextRef.current?.state === "suspended";
+      setBars(paused ? new Array(BAR_COUNT).fill(0) : [...halfLevels.slice().reverse(), ...halfLevels]);
       animationFrameRef.current = requestAnimationFrame(update);
     };
     update();
@@ -174,7 +187,8 @@ const VoiceAnalysisPage = () => {
     if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
     analyserRef.current = null;
     if (audioContextRef.current && audioContextRef.current.state !== "closed") audioContextRef.current.close();
-    setLevels(new Array(BAR_COUNT).fill(0));
+    smoothLevels.current = new Array(BAR_COUNT).fill(0);
+    setBars(new Array(BAR_COUNT).fill(0));
   };
 
   const startRecording = async () => {
@@ -416,12 +430,14 @@ const VoiceAnalysisPage = () => {
 
                 {/* Gelombang suara simetris */}
                 <div className="flex items-center justify-center gap-[5px] h-28 w-full max-w-sm my-6" aria-hidden>
-                  {levels.map((lv, i) => (
-                    <motion.span
+                  {Array.from({ length: BAR_COUNT }, (_, i) => (
+                    <span
                       key={i}
-                      className="w-[5px] h-full rounded-full bg-gradient-to-b from-[#9DB51E] via-[#076653] to-[#9DB51E] dark:from-[#E3EF26] dark:via-[#4FB286] dark:to-[#E3EF26] origin-center"
-                      animate={{ scaleY: status === "recording" ? Math.max(0.06, lv) : 0.06, opacity: status === "recording" ? 1 : 0.4 }}
-                      transition={{ type: "spring", stiffness: 500, damping: 30, mass: 0.4 }}
+                      ref={(el) => (barRefs.current[i] = el)}
+                      style={{ transform: "scaleY(0.06)" }}
+                      className={`w-[5px] h-full rounded-full bg-gradient-to-b from-[#9DB51E] via-[#076653] to-[#9DB51E] dark:from-[#E3EF26] dark:via-[#4FB286] dark:to-[#E3EF26] origin-center will-change-transform transition-opacity duration-300 ${
+                        status === "recording" ? "opacity-100" : "opacity-40"
+                      }`}
                     />
                   ))}
                 </div>
