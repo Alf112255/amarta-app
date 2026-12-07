@@ -5,13 +5,15 @@ Pipeline analisis suara:
 ```
 Aplikasi (rekam suara)
   └─ ubah ke WAV 16 kHz mono (di browser)
-      └─ Supabase Edge Function `analyze-voice-emotion`
-          ├─ Layanan ML (folder ini, Python/FastAPI)
-          │    ├─ openSMILE  → 88 fitur suara (eGeMAPSv02)
-          │    ├─ XGBoost    → indikasi gejala depresi (dilatih dari DAIC-WOZ)
-          │    └─ XGBoost    → kesan emosi suara (dilatih dari RAVDESS + CREMA-D)
-          └─ Gemini          → penjelasan & saran dalam Bahasa Indonesia
+      └─ Fungsi Vercel /api/voice (Python, folder api/)
+          ├─ cek login Supabase
+          ├─ openSMILE  → 88 fitur suara (eGeMAPSv02)
+          ├─ XGBoost    → kesan emosi suara (dilatih dari RAVDESS + CREMA-D)
+          ├─ XGBoost    → indikasi gejala depresi (dilatih dari DAIC-WOZ, opsional)
+          └─ Gemini     → penjelasan & saran dalam Bahasa Indonesia
 ```
+
+Folder `ml/` berisi skrip **pelatihan** model; folder `api/` berisi fungsi yang dipakai aplikasi.
 
 | Bagian | Peran |
 | --- | --- |
@@ -44,12 +46,12 @@ python train_emotion.py --ravdess data/ravdess --cremad data/crema-d/AudioWAV --
 
 Hasilnya `model/emotion_clf.json` dan `model/emotion_meta.json`. Akurasi diuji pada **aktor yang tidak
 pernah dilihat model** (pembagian per pembicara), lalu model akhir dilatih ulang dengan semua data.
-Sebagai gambaran, uji coba dengan 1.723 klip CREMA-D (91 aktor) menghasilkan **akurasi 56,6%** dan
-F1 makro 0,55 pada 19 aktor yang tidak dilihat saat latihan (tebakan acak = 16,7%). Per emosi (F1):
-netral 0,72 · marah 0,66 · senang 0,58 · sedih 0,51 · takut 0,45 · jijik 0,41. "Sedih" paling sering
-tertukar dengan "takut" dan "jijik". Menambahkan RAVDESS biasanya sedikit menaikkan angka ini.
-Model ini belajar dari suara aktor yang memerankan emosi, sehingga pada suara sehari-hari hasilnya
-lebih samar.
+Hasil pelatihan model yang dipakai aplikasi (RAVDESS + CREMA-D lengkap, 8.690 klip, 115 aktor):
+**akurasi 51,9%**, F1 makro 0,51 pada 23 aktor yang tidak dilihat saat latihan (tebakan acak = 16,7%).
+Per emosi (F1): marah 0,69 · netral 0,54 · sedih 0,52 · senang 0,48 · takut 0,45 · jijik 0,41.
+(Dengan CREMA-D saja, uji awal mencapai 56,6%; gabungan dua dataset dengan gaya rekaman berbeda
+lebih sulit, tetapi menghasilkan model yang lebih beragam suaranya.) Model ini belajar dari suara
+aktor yang memerankan emosi, sehingga pada suara sehari-hari hasilnya lebih samar.
 
 Atribusi yang perlu dicantumkan di aplikasi/laporan:
 - Livingstone & Russo (2018). *The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS)*. PLoS ONE.
@@ -113,67 +115,52 @@ Ekstraksi fitur dari ~190 wawancara bisa memakan waktu 30–60 menit.
 **Sebagai gambaran:** model berbasis suara saja pada DAIC-WOZ di literatur biasanya mencapai F1
 sekitar 0,5–0,7 untuk kelas depresi. Cek `meta.json` → `metrics` untuk hasilmu sendiri.
 
-## 3. Jalankan layanan ML
+## 3. Simpan model di repo model privat Hugging Face
 
-Uji di komputer sendiri:
+Repo **model** Hugging Face gratis dan bisa privat (yang berbayar hanya *Space*).
 
-```bash
-ML_API_KEY=rahasia-panjang uvicorn service:app --port 7860
-# cek: http://localhost:7860/health  → "model_ready": true
-```
+1. Buat repo model privat di https://huggingface.co/new (pilih **Private**), mis. `username/amarta-voice-models`.
+2. Unggah isi folder `model/` (mis. `emotion_clf.json`, `emotion_meta.json`, dan nanti
+   `model_clf.json`, `model_reg.json`, `meta.json` dari DAIC-WOZ) ke repo itu.
+3. Buat token **Read** di https://huggingface.co/settings/tokens untuk dipakai server.
 
-Model yang file-nya tidak ada akan dilewati: `/health` menunjukkan `model_ready` (depresi) dan
-`emotion_model_ready` (emosi). Tanpa model sama sekali, layanan hanya mengembalikan fitur akustik.
-Untuk build Docker tanpa model, buat folder kosong dulu: `mkdir model`.
+## 4. Deploy di Vercel (cara utama, gratis)
 
-### Deploy ke Hugging Face Spaces (gratis, disarankan)
+Analisis suara berjalan sebagai fungsi Python Vercel di `api/voice.py`, ikut ter-deploy bersama
+aplikasi setiap kali `main` diperbarui. Fungsi ini memeriksa login Supabase pengguna, menjalankan
+openSMILE + XGBoost, lalu meminta Gemini menyusun penjelasan.
 
-1. Buat Space baru di https://huggingface.co/new-space:
-   - SDK: **Docker**
-   - Visibility: **Private** (wajib, agar file model tidak bisa diunduh orang lain)
-2. Unggah isi folder `ml/` **beserta folder `model/`**: `Dockerfile`, `requirements.txt`,
-   `features.py`, `service.py`, `model/`.
-3. Tambahkan di bagian atas `README.md` milik Space:
-   ```yaml
-   ---
-   title: AMARTA Voice ML
-   sdk: docker
-   app_port: 7860
-   ---
-   ```
-4. Di **Settings → Variables and secrets**, tambahkan secret `ML_API_KEY` (string acak yang panjang).
-5. Buat token akses di https://huggingface.co/settings/tokens (tipe **Read**). Token ini dipakai
-   Supabase untuk mengakses Space privat.
-6. URL layanan: `https://<username>-<nama-space>.hf.space`
+Agar muat di batas ukuran Vercel, fungsi ini tidak memakai paket `opensmile` lengkap (yang menarik
+pandas/pyarrow/scipy). Library inti openSMILE (`libSMILEapi.so` + konfigurasi eGeMAPS) diambil dari
+wheel resmi di PyPI saat cold start dan diverifikasi SHA-256. Hasil fiturnya identik dengan paket
+lengkap yang dipakai saat pelatihan (sudah diuji: selisih 0).
 
-Catatan: Space gratis akan "tidur" bila lama tidak dipakai, jadi analisis pertama setelahnya bisa
-lambat (±30–60 detik).
+Di Vercel → Project → **Settings → Environment Variables**, tambahkan:
 
-Alternatif lain: Google Cloud Run, Render, atau Railway (pakai `Dockerfile` yang sama, dan
-pastikan folder `model/` ikut di-build).
-
-## 4. Atur Supabase
-
-Di Supabase Dashboard → **Edge Functions → Secrets**, tambahkan:
-
-| Secret | Isi |
+| Variabel | Isi |
 | --- | --- |
-| `ML_SERVICE_URL` | URL layanan ML, mis. `https://username-amarta-voice.hf.space` |
-| `ML_API_KEY` | sama persis dengan `ML_API_KEY` di layanan ML |
-| `ML_SERVICE_TOKEN` | token Hugging Face (Read), jika Space-nya privat |
+| `HF_MODEL_REPO` | repo model privat, mis. `ali234578/amarta-voice-models` |
+| `HF_TOKEN` | token Hugging Face (cukup **Read**) |
 | `GEMINI_API_KEY` | API key dari https://aistudio.google.com/apikey, khusus analisis suara. Fitur chat tetap memakai `LOVABLE_API_KEY` miliknya sendiri. |
 | `GEMINI_MODEL` | opsional. Jika kosong, dicoba berurutan `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-flash-latest` (otomatis pindah jika model penuh atau dihentikan Google) |
 
-Lalu deploy fungsinya:
+Lalu **Redeploy**. Cek status di `https://<domain-aplikasi>/api/voice` (GET) →
+`emotion_model_ready`, `depression_model_ready`, `gemini_configured`.
+
+Model diunduh dari Hugging Face sekali per *cold start* (±12 MB), jadi analisis pertama setelah
+lama tidak dipakai butuh beberapa detik lebih lama.
+
+## Alternatif: server Docker (`service.py`)
+
+`service.py` + `Dockerfile` di folder ini adalah versi server mandiri (FastAPI) untuk host lain
+seperti Google Cloud Run, Render, atau Railway. Model diunduh otomatis dari repo model privat jika
+env `HF_MODEL_REPO` dan `HF_TOKEN` diisi. Fungsi Supabase `analyze-voice-emotion` bisa dipakai
+sebagai perantara ke server ini (secret `ML_SERVICE_URL`, `ML_API_KEY`, `GEMINI_API_KEY`).
 
 ```bash
-npx supabase login
-npx supabase link --project-ref <project-ref>
-npx supabase functions deploy analyze-voice-emotion
+ML_API_KEY=rahasia-panjang uvicorn service:app --port 7860
+# cek: http://localhost:7860/health
 ```
-
-⚠️ Pastikan `<project-ref>` sama dengan project yang dipakai aplikasi (`VITE_SUPABASE_PROJECT_ID` di
-`.env`). Saat ini `supabase/config.toml` berisi `project_id` yang berbeda dari `.env`.
 
 ## Batasan
 

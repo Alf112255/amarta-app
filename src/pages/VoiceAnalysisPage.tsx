@@ -7,8 +7,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { FunctionsHttpError } from "@supabase/supabase-js";
-import { blobToWavBase64 } from "@/lib/audio";
+import { blobToWav } from "@/lib/audio";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
 import { ios } from "@/lib/motion";
@@ -275,19 +274,19 @@ const VoiceAnalysisPage = () => {
 
     try {
       // 1) Rekaman -> WAV 16 kHz mono (format DAIC-WOZ)
-      const { base64 } = await blobToWavBase64(audioBlob);
-      // 2) Supabase Edge Function -> openSMILE + XGBoost -> Gemini
-      const { data, error } = await supabase.functions.invoke<AnalysisResult>("analyze-voice-emotion", {
-        body: { audio: base64 },
+      const { wav } = await blobToWav(audioBlob);
+      // 2) Fungsi Vercel /api/voice -> openSMILE + XGBoost -> Gemini
+      const { data: auth } = await supabase.auth.getSession();
+      const resp = await fetch("/api/voice", {
+        method: "POST",
+        headers: {
+          "Content-Type": "audio/wav",
+          ...(auth.session ? { Authorization: `Bearer ${auth.session.access_token}` } : {}),
+        },
+        body: wav,
       });
-      if (error) {
-        let message = "Analisis gagal. Coba lagi sebentar lagi.";
-        if (error instanceof FunctionsHttpError) {
-          const body = await error.context.json().catch(() => null);
-          if (body?.error) message = body.error;
-        }
-        throw new Error(message);
-      }
+      const data = (await resp.json().catch(() => null)) as (AnalysisResult & { error?: string }) | null;
+      if (!resp.ok) throw new Error(data?.error ?? "Analisis gagal. Coba lagi sebentar lagi.");
       if (!data) throw new Error("Hasil analisis kosong.");
       setResult(data);
       setStatus("completed");
@@ -775,8 +774,12 @@ const VoiceAnalysisPage = () => {
               </motion.button>
 
               <p className="text-[11px] text-muted-foreground text-center px-6 pt-2 leading-relaxed">
-                Hasil ini adalah skrining otomatis dari suara, bukan diagnosis medis. Model dilatih dari dataset riset
-                DAIC-WOZ (wawancara berbahasa Inggris), sehingga akurasinya terbatas untuk rekaman ponsel dan bahasa lain.
+                Hasil ini adalah perkiraan otomatis dari suara, bukan diagnosis medis.{" "}
+                {result.prediction
+                  ? "Skrining gejala dilatih dari dataset riset DAIC-WOZ (wawancara berbahasa Inggris), "
+                  : ""}
+                {result.emotion ? "Kesan emosi dilatih dari rekaman aktor RAVDESS & CREMA-D, " : ""}
+                sehingga akurasinya terbatas untuk rekaman ponsel dan bahasa lain.
               </p>
             </motion.div>
           )}

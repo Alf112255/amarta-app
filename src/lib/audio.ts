@@ -1,10 +1,10 @@
 /**
  * Ubah rekaman browser (webm/ogg/mp4) menjadi WAV 16 kHz mono 16-bit,
- * format yang sama dengan rekaman dataset DAIC-WOZ, lalu kembalikan sebagai base64.
+ * format yang sama dengan rekaman dataset DAIC-WOZ.
  */
 const TARGET_RATE = 16_000;
 
-export async function blobToWavBase64(blob: Blob): Promise<{ base64: string; seconds: number }> {
+export async function blobToWav(blob: Blob): Promise<{ wav: Blob; seconds: number }> {
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
   const ctx = new Ctx();
   let decoded: AudioBuffer;
@@ -24,7 +24,7 @@ export async function blobToWavBase64(blob: Blob): Promise<{ base64: string; sec
   const rendered = await offline.startRendering();
 
   const wav = encodeWav(rendered.getChannelData(0), TARGET_RATE);
-  return { base64: bytesToBase64(new Uint8Array(wav)), seconds: rendered.duration };
+  return { wav: new Blob([wav], { type: "audio/wav" }), seconds: rendered.duration };
 }
 
 function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
@@ -52,13 +52,4 @@ function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
     view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
   }
   return buffer;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-  }
-  return btoa(binary);
 }
