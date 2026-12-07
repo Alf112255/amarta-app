@@ -177,7 +177,11 @@ const VoiceAnalysisPage = () => {
   const startRecording = async () => {
     setMicError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Matikan pemrosesan bawaan browser (peredam bising, penguat otomatis, peredam gema),
+      // karena itu mengubah karakter suara (volume, jitter, kejernihan) yang justru ingin diukur.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      });
       streamRef.current = stream;
       const mediaRecorder = new MediaRecorder(stream);
       mediaRecorderRef.current = mediaRecorder;

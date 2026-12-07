@@ -44,9 +44,12 @@ python train_emotion.py --ravdess data/ravdess --cremad data/crema-d/AudioWAV --
 
 Hasilnya `model/emotion_clf.json` dan `model/emotion_meta.json`. Akurasi diuji pada **aktor yang tidak
 pernah dilihat model** (pembagian per pembicara), lalu model akhir dilatih ulang dengan semua data.
-Sebagai gambaran, fitur eGeMAPS + XGBoost untuk 6 emosi biasanya mencapai akurasi sekitar 45–60%
-(tebakan acak = 17%). Model ini belajar dari suara aktor yang memerankan emosi, sehingga pada suara
-sehari-hari hasilnya lebih samar.
+Sebagai gambaran, uji coba dengan 1.723 klip CREMA-D (91 aktor) menghasilkan **akurasi 56,6%** dan
+F1 makro 0,55 pada 19 aktor yang tidak dilihat saat latihan (tebakan acak = 16,7%). Per emosi (F1):
+netral 0,72 · marah 0,66 · senang 0,58 · sedih 0,51 · takut 0,45 · jijik 0,41. "Sedih" paling sering
+tertukar dengan "takut" dan "jijik". Menambahkan RAVDESS biasanya sedikit menaikkan angka ini.
+Model ini belajar dari suara aktor yang memerankan emosi, sehingga pada suara sehari-hari hasilnya
+lebih samar.
 
 Atribusi yang perlu dicantumkan di aplikasi/laporan:
 - Livingstone & Russo (2018). *The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS)*. PLoS ONE.
@@ -182,6 +185,9 @@ npx supabase functions deploy analyze-voice-emotion
   penutur Bahasa Indonesia bisa berbeda.
 - **Kualitas rekaman:** DAIC-WOZ direkam dengan headset di ruangan tenang, sedangkan pengguna
   merekam lewat mikrofon ponsel. Perbedaan ini bisa menggeser hasil, terutama fitur volume.
+- **Pemrosesan mikrofon:** aplikasi mematikan peredam bising, penguat otomatis, dan peredam gema
+  bawaan browser, karena fitur-fitur itu mengubah volume dan kualitas suara yang diukur (pada uji,
+  penguat otomatis menggandakan nilai "kekuatan suara").
 - **Panjang rekaman:** model dilatih dari wawancara ±15 menit, sedangkan aplikasi merekam 10–90
   detik. Rekaman yang lebih panjang (30 detik+) memberi hasil yang lebih stabil.
 - **Ukuran data:** hanya ±140 peserta berlabel untuk latihan dan validasi, sehingga model sederhana
