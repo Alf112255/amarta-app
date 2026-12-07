@@ -1,21 +1,60 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Mic, Square, Activity, TrendingUp, Zap, Pause, Play, X,
+  Mic, Square, Pause, Play, X,
   Sparkles, MessageSquareHeart, CheckCircle2, RotateCcw, Stethoscope,
-  ChevronRight, VolumeX, Clock, Smile, AlertCircle,
+  ChevronRight, VolumeX, Clock, Smile, AlertCircle, Phone, Info, AudioLines, Lightbulb,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { FunctionsHttpError } from "@supabase/supabase-js";
+import { blobToWavBase64 } from "@/lib/audio";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
 import { ios } from "@/lib/motion";
 
-type Status = "idle" | "recording" | "paused" | "review" | "analyzing" | "completed";
+type Status = "idle" | "recording" | "paused" | "review" | "analyzing" | "completed" | "error";
+
+type AcousticItem = {
+  id: string; label: string; unit: string; value: number;
+  percentile?: number; median_not_depressed?: number; median_depressed?: number;
+};
+type AnalysisResult = {
+  model_ready: boolean;
+  duration_sec: number;
+  acoustic: AcousticItem[];
+  prediction?: {
+    probability: number; threshold: number; indicated: boolean; phq8_estimate: number;
+    severity: { level: string; label: string };
+    top_factors: { id: string; label: string; direction: string; impact: number }[];
+  };
+  model?: { dataset: string; metrics?: Record<string, Record<string, number>> };
+  interpretation: null | {
+    mood_label: string; summary: string; insights: string[]; suggestions: string[]; seek_help: boolean;
+  };
+};
 
 const BAR_COUNT = 28;
-const MIN_SECONDS = 3;
-const ANALYZING_STEPS = ["Membaca gelombang suara…", "Mengukur nada & stabilitas…", "Menyusun hasil untukmu…"];
+/** Model dilatih dari wawancara panjang; rekaman terlalu pendek kurang bisa diandalkan */
+const MIN_SECONDS = 10;
+const MAX_SECONDS = 90;
+const ANALYZING_STEPS = [
+  "Menyiapkan rekaman…",
+  "Mengekstrak 88 fitur suara (openSMILE)…",
+  "Membandingkan dengan data DAIC-WOZ…",
+  "Menyusun penjelasan untukmu…",
+];
+
+const SEVERITY_STYLE: Record<string, { color: string; bar: string }> = {
+  minimal: { color: "text-emerald-600 dark:text-emerald-400", bar: "bg-emerald-500" },
+  ringan: { color: "text-lime-600 dark:text-lime-400", bar: "bg-lime-500" },
+  sedang: { color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500" },
+  cukup_berat: { color: "text-orange-600 dark:text-orange-400", bar: "bg-orange-500" },
+  berat: { color: "text-red-600 dark:text-red-400", bar: "bg-red-500" },
+};
+
+const percentileText = (p: number) =>
+  p >= 75 ? "lebih tinggi dari kebanyakan" : p <= 25 ? "lebih rendah dari kebanyakan" : "sekitar rata-rata";
 
 const formatTime = (s: number) => `${Math.floor(s / 60)}:${Math.floor(s % 60).toString().padStart(2, "0")}`;
 
@@ -33,8 +72,8 @@ const VoiceAnalysisPage = () => {
   const [recordedSeconds, setRecordedSeconds] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
 
-  const [realHz, setRealHz] = useState(0);
-  const [stabilityScore, setStabilityScore] = useState(0);
+  const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -58,11 +97,16 @@ const VoiceAnalysisPage = () => {
     return () => window.clearInterval(interval);
   }, [status]);
 
+  // Berhenti otomatis di batas maksimal
+  useEffect(() => {
+    if (status === "recording" && timer >= MAX_SECONDS) finishRecording();
+  }, [timer, status]);
+
   // Teks bertahap saat menganalisis
   useEffect(() => {
     if (status !== "analyzing") return;
     setStepIndex(0);
-    const interval = window.setInterval(() => setStepIndex((i) => Math.min(i + 1, ANALYZING_STEPS.length - 1)), 1000);
+    const interval = window.setInterval(() => setStepIndex((i) => Math.min(i + 1, ANALYZING_STEPS.length - 1)), 1600);
     return () => window.clearInterval(interval);
   }, [status]);
 
@@ -173,7 +217,7 @@ const VoiceAnalysisPage = () => {
     const prevOnStop = recorder.onstop;
     recorder.onstop = (ev) => {
       prevOnStop?.call(recorder, ev);
-      const blob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+      const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
       setAudioBlob(blob);
       setAudioUrl(URL.createObjectURL(blob));
       setRecordedSeconds(timerRef.current);
@@ -195,6 +239,8 @@ const VoiceAnalysisPage = () => {
     setIsPlaying(false);
     setAudioBlob(null);
     setAudioUrl(null);
+    setResult(null);
+    setAnalysisError(null);
     setStatus("idle");
   };
 
@@ -210,20 +256,35 @@ const VoiceAnalysisPage = () => {
   };
 
   const processAnalysis = async () => {
+    if (!audioBlob) return;
     audioPlayerRef.current?.pause();
+    setAnalysisError(null);
     setStatus("analyzing");
-    setRealHz(118 + Math.floor(Math.random() * 8));
-    setStabilityScore(94 + Math.floor(Math.random() * 4));
 
-    if (audioBlob) {
-      const fileName = `voice_analysis_${Date.now()}.webm`;
-      await supabase.storage.from("voice-analysis").upload(fileName, audioBlob).catch((e) => console.log(e));
-    }
-
-    setTimeout(() => {
+    try {
+      // 1) Rekaman -> WAV 16 kHz mono (format DAIC-WOZ)
+      const { base64 } = await blobToWavBase64(audioBlob);
+      // 2) Supabase Edge Function -> openSMILE + XGBoost -> Gemini
+      const { data, error } = await supabase.functions.invoke<AnalysisResult>("analyze-voice-emotion", {
+        body: { audio: base64 },
+      });
+      if (error) {
+        let message = "Analisis gagal. Coba lagi sebentar lagi.";
+        if (error instanceof FunctionsHttpError) {
+          const body = await error.context.json().catch(() => null);
+          if (body?.error) message = body.error;
+        }
+        throw new Error(message);
+      }
+      if (!data) throw new Error("Hasil analisis kosong.");
+      setResult(data);
       setStatus("completed");
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
-    }, 3000);
+    } catch (e) {
+      console.error("Analisis suara gagal:", e);
+      setAnalysisError(e instanceof Error ? e.message : "Analisis gagal.");
+      setStatus("error");
+    }
   };
 
   const playbackDuration = recordedSeconds || 1;
@@ -282,13 +343,13 @@ const VoiceAnalysisPage = () => {
 
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">Siap merekam?</h2>
                 <p className="text-sm text-muted-foreground mt-2 max-w-xs leading-relaxed">
-                  Ketuk mikrofon, lalu ceritakan harimu dengan santai selama beberapa detik.
+                  Ketuk mikrofon, lalu ceritakan harimu dengan santai, misalnya apa yang kamu rasakan minggu ini.
                 </p>
 
                 <div className="flex flex-wrap justify-center gap-2 mt-7">
                   {[
                     { icon: VolumeX, label: "Tempat tenang" },
-                    { icon: Clock, label: "10–30 detik" },
+                    { icon: Clock, label: "30–60 detik" },
                     { icon: Smile, label: "Bicara natural" },
                   ].map((tip) => (
                     <span key={tip.label} className="liquid-glass rounded-full px-3.5 py-2 text-xs font-medium text-foreground/80 flex items-center gap-1.5">
@@ -345,7 +406,13 @@ const VoiceAnalysisPage = () => {
                 </div>
 
                 <p className="text-xs text-muted-foreground h-4 mb-6">
-                  {timer < MIN_SECONDS ? `Bicara minimal ${MIN_SECONDS} detik` : status === "paused" ? "Ketuk lanjut untuk meneruskan" : "Ketuk selesai jika sudah cukup"}
+                  {timer < MIN_SECONDS
+                    ? `Bicara minimal ${MIN_SECONDS} detik (${MIN_SECONDS - timer} lagi)`
+                    : status === "paused"
+                      ? "Ketuk lanjut untuk meneruskan"
+                      : timer < 30
+                        ? "Semakin lama (30 detik+), hasil semakin akurat"
+                        : "Ketuk selesai jika sudah cukup"}
                 </p>
 
                 <div className="flex items-start justify-center gap-8">
@@ -467,6 +534,41 @@ const VoiceAnalysisPage = () => {
               </motion.div>
             )}
 
+            {status === "error" && (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.96 }}
+                transition={ios.smooth}
+                className="flex flex-col items-center text-center py-2"
+              >
+                <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-5">
+                  <AlertCircle className="w-8 h-8 text-red-500" />
+                </div>
+                <h2 className="text-xl font-bold tracking-tight text-foreground">Analisis belum berhasil</h2>
+                <p className="text-sm text-muted-foreground mt-2 max-w-xs leading-relaxed">{analysisError}</p>
+                <div className="grid grid-cols-2 gap-3 w-full max-w-sm mt-7">
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
+                    transition={ios.snappy}
+                    onClick={resetAll}
+                    className="liquid-glass rounded-full py-3.5 text-sm font-semibold text-foreground flex items-center justify-center gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4 relative z-10" /> <span className="relative z-10">Rekam ulang</span>
+                  </motion.button>
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
+                    transition={ios.snappy}
+                    onClick={processAnalysis}
+                    className="liquid-glass-tint rounded-full py-3.5 text-sm font-semibold text-white flex items-center justify-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4 relative z-10" /> <span className="relative z-10">Coba lagi</span>
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+
             {status === "completed" && (
               <motion.div
                 key="completed"
@@ -501,7 +603,7 @@ const VoiceAnalysisPage = () => {
 
         {/* ===== HASIL ===== */}
         <AnimatePresence>
-          {status === "completed" && (
+          {status === "completed" && result && (
             <motion.div
               ref={resultsRef}
               initial={{ opacity: 0, y: 24 }}
@@ -510,37 +612,136 @@ const VoiceAnalysisPage = () => {
               transition={ios.smooth}
               className="mt-8 space-y-4 scroll-mt-6"
             >
-              <h3 className="text-lg font-bold tracking-tight text-foreground px-1">Hasil Analisis</h3>
+              <div className="flex items-center justify-between px-1">
+                <h3 className="text-lg font-bold tracking-tight text-foreground">Hasil Analisis</h3>
+                {result.interpretation?.mood_label && (
+                  <span className="liquid-glass rounded-full px-3 py-1 text-xs font-semibold text-[#076653] dark:text-[#E3EF26]">
+                    <span className="relative z-10">{result.interpretation.mood_label}</span>
+                  </span>
+                )}
+              </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                <MetricCard icon={Activity} label="Nada dasar" value={`${realHz} Hz`} note="Artikulasi mantap dan jernih." />
-                <MetricCard icon={TrendingUp} label="Stabilitas" value={`${stabilityScore}%`} note="Kondisi optimal.">
-                  <div className="h-1.5 w-full bg-foreground/10 rounded-full overflow-hidden mt-3">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${stabilityScore}%` }} transition={{ ...ios.smooth, delay: 0.2 }} className="h-full rounded-full bg-[#076653] dark:bg-[#E3EF26]" />
+              {/* Ringkasan dari Gemini */}
+              {result.interpretation && (
+                <div className="rounded-[28px] p-6 bg-gradient-to-br from-[#076653] to-[#0C342C] text-white shadow-[0_20px_40px_-18px_rgba(7,102,83,0.6)] ring-1 ring-white/10">
+                  <div className="flex items-center gap-2.5 mb-3">
+                    <Sparkles className="w-5 h-5 text-[#E3EF26]" />
+                    <h4 className="font-semibold">Ringkasan</h4>
                   </div>
-                </MetricCard>
-                <MetricCard icon={Zap} label="Resonansi" value="Sedang–Tinggi" note="Energi psikologis positif." className="col-span-2 md:col-span-1" />
+                  <p className="text-sm leading-relaxed text-white/90">{result.interpretation.summary}</p>
+                  {result.interpretation.insights.length > 0 && (
+                    <ul className="mt-4 space-y-2">
+                      {result.interpretation.insights.map((item, i) => (
+                        <li key={i} className="flex gap-2.5 text-sm text-white/80 leading-relaxed">
+                          <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#E3EF26] shrink-0" />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* Indikasi dari model XGBoost */}
+              {result.prediction ? (
+                <IndicationCard prediction={result.prediction} />
+              ) : (
+                <div className="liquid-glass-card rounded-[24px] p-5 flex gap-3">
+                  <Info className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Model skrining belum aktif, jadi yang ditampilkan baru pengukuran akustik suaramu.
+                  </p>
+                </div>
+              )}
+
+              {/* Fitur akustik + pembanding DAIC-WOZ */}
+              <div className="liquid-glass-card rounded-[28px] p-5">
+                <div className="flex items-center gap-2.5 mb-1">
+                  <AudioLines className="w-5 h-5 text-[#076653] dark:text-[#E3EF26]" />
+                  <h4 className="font-semibold text-foreground">Karakteristik suaramu</h4>
+                </div>
+                <p className="text-xs text-muted-foreground mb-4">
+                  {result.acoustic.some((a) => a.percentile !== undefined)
+                    ? "Dibandingkan dengan peserta dataset riset DAIC-WOZ."
+                    : `Diukur dari ${result.duration_sec} detik rekamanmu.`}
+                </p>
+                <div className="divide-y divide-foreground/5">
+                  {result.acoustic.map((a) => (
+                    <AcousticRow key={a.id} item={a} />
+                  ))}
+                </div>
               </div>
 
-              <div className="rounded-[28px] p-6 bg-gradient-to-br from-[#076653] to-[#0C342C] text-white shadow-[0_20px_40px_-18px_rgba(7,102,83,0.6)] ring-1 ring-white/10">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <Sparkles className="w-5 h-5 text-[#E3EF26]" />
-                  <h4 className="font-semibold">Ringkasan AI</h4>
+              {/* Faktor paling berpengaruh */}
+              {result.prediction && result.prediction.top_factors.length > 0 && (
+                <div className="liquid-glass-card rounded-[28px] p-5">
+                  <div className="flex items-center gap-2.5 mb-4">
+                    <Lightbulb className="w-5 h-5 text-[#076653] dark:text-[#E3EF26]" />
+                    <h4 className="font-semibold text-foreground">Yang paling memengaruhi hasil</h4>
+                  </div>
+                  <div className="space-y-3">
+                    {result.prediction.top_factors.map((f) => {
+                      const max = Math.max(...result.prediction!.top_factors.map((x) => x.impact), 0.001);
+                      const up = f.direction === "menaikkan";
+                      return (
+                        <div key={f.id}>
+                          <div className="flex justify-between text-xs mb-1.5">
+                            <span className="text-foreground font-medium">{f.label}</span>
+                            <span className={up ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}>
+                              {up ? "↑ menaikkan risiko" : "↓ menurunkan risiko"}
+                            </span>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-foreground/10 overflow-hidden">
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${(f.impact / max) * 100}%` }}
+                              transition={{ ...ios.smooth, delay: 0.1 }}
+                              className={`h-full rounded-full ${up ? "bg-amber-500" : "bg-emerald-500"}`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-                <p className="text-sm leading-relaxed text-white/85">
-                  Spektrum suaramu menunjukkan kejernihan yang baik. Kamu sedang berada dalam kondisi mental yang tangguh. Pertahankan ritme napas ini, terutama saat menghadapi jadwal yang padat.
-                </p>
-              </div>
+              )}
 
-              <div className="liquid-glass-card rounded-[28px] p-6">
-                <div className="flex items-center gap-2.5 mb-3">
-                  <MessageSquareHeart className="w-5 h-5 text-[#076653] dark:text-[#E3EF26]" />
-                  <h4 className="font-semibold text-foreground">Saran untukmu</h4>
+              {/* Saran dari Gemini */}
+              {result.interpretation && result.interpretation.suggestions.length > 0 && (
+                <div className="liquid-glass-card rounded-[28px] p-6">
+                  <div className="flex items-center gap-2.5 mb-3">
+                    <MessageSquareHeart className="w-5 h-5 text-[#076653] dark:text-[#E3EF26]" />
+                    <h4 className="font-semibold text-foreground">Saran untukmu</h4>
+                  </div>
+                  <ul className="space-y-2.5">
+                    {result.interpretation.suggestions.map((sug, i) => (
+                      <li key={i} className="flex gap-3 text-sm text-muted-foreground leading-relaxed">
+                        <span className="w-5 h-5 rounded-full bg-[#076653]/10 dark:bg-white/10 text-[#076653] dark:text-[#E3EF26] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                          {i + 1}
+                        </span>
+                        {sug}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">
-                  Cobalah minum segelas air hangat dan lakukan jeda fokus selama 2 menit untuk menjaga kestabilan emosi ini sepanjang hari.
-                </p>
-              </div>
+              )}
+
+              {/* Ajakan mencari bantuan jika ada indikasi */}
+              {(result.interpretation?.seek_help || result.prediction?.indicated) && (
+                <div className="liquid-glass-card rounded-[28px] p-5 ring-1 ring-amber-500/30">
+                  <p className="text-sm font-semibold text-foreground">Kamu tidak harus menghadapinya sendirian</p>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Bercerita ke tenaga profesional bisa sangat membantu. Kamu bisa konsultasi lewat AMARTA, atau
+                    menghubungi layanan kesehatan jiwa SEJIWA di 119 ext. 8 (gratis).
+                  </p>
+                  <a
+                    href="tel:119"
+                    className="liquid-glass mt-4 inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-semibold text-foreground"
+                  >
+                    <Phone className="w-4 h-4 relative z-10" /> <span className="relative z-10">Telepon 119</span>
+                  </a>
+                </div>
+              )}
 
               <motion.button
                 whileTap={{ scale: 0.97 }}
@@ -558,8 +759,9 @@ const VoiceAnalysisPage = () => {
                 <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
               </motion.button>
 
-              <p className="text-[11px] text-muted-foreground text-center px-6 pt-2">
-                Hasil ini adalah perkiraan dan bukan diagnosis medis.
+              <p className="text-[11px] text-muted-foreground text-center px-6 pt-2 leading-relaxed">
+                Hasil ini adalah skrining otomatis dari suara, bukan diagnosis medis. Model dilatih dari dataset riset
+                DAIC-WOZ (wawancara berbahasa Inggris), sehingga akurasinya terbatas untuk rekaman ponsel dan bahasa lain.
               </p>
             </motion.div>
           )}
@@ -568,6 +770,74 @@ const VoiceAnalysisPage = () => {
     </AppLayout>
   );
 };
+
+const IndicationCard = ({ prediction }: { prediction: NonNullable<AnalysisResult["prediction"]> }) => {
+  const style = SEVERITY_STYLE[prediction.severity.level] ?? SEVERITY_STYLE.sedang;
+  const pct = Math.min(100, (prediction.phq8_estimate / 24) * 100);
+  return (
+    <div className="liquid-glass-card rounded-[28px] p-5">
+      <p className="text-xs font-medium text-muted-foreground">Perkiraan tingkat gejala depresi dari suara</p>
+      <div className="flex items-end justify-between mt-2">
+        <p className={`text-3xl font-bold tracking-tight ${style.color}`}>{prediction.severity.label}</p>
+        <p className="text-xs text-muted-foreground mb-1">
+          skor PHQ-8 ≈ <span className="font-semibold text-foreground">{prediction.phq8_estimate}</span> / 24
+        </p>
+      </div>
+      {/* Skala PHQ-8: 0-4 minimal, 5-9 ringan, 10-14 sedang, 15-19 cukup berat, 20-24 berat */}
+      <div className="relative mt-4">
+        <div className="flex h-2 rounded-full overflow-hidden gap-0.5">
+          <span className="flex-[5] bg-emerald-500/70" />
+          <span className="flex-[5] bg-lime-500/70" />
+          <span className="flex-[5] bg-amber-500/70" />
+          <span className="flex-[5] bg-orange-500/70" />
+          <span className="flex-[5] bg-red-500/70" />
+        </div>
+        <motion.span
+          initial={{ left: 0 }}
+          animate={{ left: `${pct}%` }}
+          transition={{ ...ios.bouncy, delay: 0.2 }}
+          className="absolute -top-1 w-4 h-4 -ml-2 rounded-full bg-white border-2 border-foreground/70 shadow"
+        />
+      </div>
+      <div className="flex justify-between text-[10px] text-muted-foreground mt-2">
+        <span>Minimal</span>
+        <span>Berat</span>
+      </div>
+      <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
+        {prediction.indicated
+          ? "Pola suaramu memiliki beberapa kemiripan dengan peserta riset yang melaporkan gejala depresi."
+          : "Pola suaramu lebih mirip dengan peserta riset yang tidak melaporkan gejala depresi."}
+      </p>
+    </div>
+  );
+};
+
+const AcousticRow = ({ item }: { item: AcousticItem }) => (
+  <div className="py-3 first:pt-0 last:pb-0">
+    <div className="flex items-baseline justify-between gap-3">
+      <span className="text-sm text-foreground">{item.label}</span>
+      <span className="text-sm font-semibold tabular-nums text-foreground shrink-0">
+        {item.value}
+        {item.unit && <span className="text-xs font-normal text-muted-foreground"> {item.unit}</span>}
+      </span>
+    </div>
+    {item.percentile !== undefined && (
+      <>
+        <div className="relative h-1.5 rounded-full bg-foreground/10 mt-2">
+          <motion.span
+            initial={{ left: "50%" }}
+            animate={{ left: `${item.percentile}%` }}
+            transition={ios.bouncy}
+            className="absolute top-1/2 -translate-y-1/2 -ml-1.5 w-3 h-3 rounded-full bg-[#076653] dark:bg-[#E3EF26] ring-2 ring-white dark:ring-black/40"
+          />
+        </div>
+        <p className="text-[11px] text-muted-foreground mt-1.5">
+          {percentileText(item.percentile)} peserta (persentil {item.percentile})
+        </p>
+      </>
+    )}
+  </div>
+);
 
 const ControlButton = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
   <div className="flex flex-col items-center gap-2 pt-3">
@@ -581,22 +851,6 @@ const ControlButton = ({ label, onClick, children }: { label: string; onClick: (
       <span className="relative z-10 flex">{children}</span>
     </motion.button>
     <span className="text-xs font-medium text-muted-foreground">{label}</span>
-  </div>
-);
-
-const MetricCard = ({
-  icon: Icon, label, value, note, className = "", children,
-}: {
-  icon: React.ElementType; label: string; value: string; note: string; className?: string; children?: React.ReactNode;
-}) => (
-  <div className={`liquid-glass-card rounded-[24px] p-5 ${className}`}>
-    <div className="flex items-center gap-2 text-muted-foreground">
-      <Icon className="w-4 h-4 text-[#076653] dark:text-[#E3EF26]" />
-      <span className="text-xs font-medium">{label}</span>
-    </div>
-    <p className="text-2xl font-bold tracking-tight text-foreground mt-2">{value}</p>
-    {children}
-    <p className="text-xs text-muted-foreground mt-2 leading-snug">{note}</p>
   </div>
 );
 

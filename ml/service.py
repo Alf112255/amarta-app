@@ -1,0 +1,149 @@
+"""
+Layanan analisis suara AMARTA (FastAPI).
+
+POST /analyze   body: file WAV (multipart, field "file"), 16 kHz mono disarankan
+                header: X-API-Key: <ML_API_KEY>
+GET  /health    status layanan & apakah model sudah dimuat
+
+Alur: WAV -> openSMILE (eGeMAPS) -> XGBoost -> hasil + pembanding DAIC-WOZ.
+Interpretasi bahasa alami (Gemini) dilakukan di Supabase Edge Function.
+"""
+from __future__ import annotations
+
+import io
+import json
+import os
+import secrets
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import soundfile as sf
+import xgboost as xgb
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+
+from features import (
+    FEATURE_NAMES, KEY_FEATURES, SAMPLE_RATE, display_value, extract_signal, feature_label, has_speech,
+)
+
+MODEL_DIR = Path(os.environ.get("MODEL_DIR", Path(__file__).parent / "model"))
+API_KEY = os.environ.get("ML_API_KEY", "")
+MIN_SECONDS, MAX_SECONDS = 5.0, 120.0
+QUANTILES = list(range(0, 101, 5))
+
+app = FastAPI(title="AMARTA Voice ML", version="1.0.0")
+
+
+def _load():
+    meta_path = MODEL_DIR / "meta.json"
+    if not meta_path.exists():
+        return None, None, None
+    meta = json.loads(meta_path.read_text())
+    clf, reg = xgb.Booster(), xgb.Booster()
+    clf.load_model(MODEL_DIR / "model_clf.json")
+    reg.load_model(MODEL_DIR / "model_reg.json")
+    return meta, clf, reg
+
+
+META, CLF, REG = _load()
+
+
+def severity(score: float) -> dict:
+    """Kategori keparahan PHQ-8 (Kroenke dkk., 2009)."""
+    for limit, level, label in [
+        (5, "minimal", "Minimal"), (10, "ringan", "Ringan"), (15, "sedang", "Sedang"),
+        (20, "cukup_berat", "Cukup berat"), (25, "berat", "Berat"),
+    ]:
+        if score < limit:
+            return {"level": level, "label": label}
+    return {"level": "berat", "label": "Berat"}
+
+
+def percentile_of(value: float, quantiles: list[float]) -> int:
+    """Posisi nilai pengguna di antara peserta DAIC-WOZ (0-100)."""
+    return int(round(float(np.interp(value, quantiles, QUANTILES))))
+
+
+def read_wav(raw: bytes) -> np.ndarray:
+    try:
+        signal, sr = sf.read(io.BytesIO(raw), dtype="float32", always_2d=False)
+    except Exception as exc:
+        raise HTTPException(400, "File audio tidak bisa dibaca. Kirim dalam format WAV.") from exc
+    if signal.ndim > 1:
+        signal = signal.mean(axis=1)
+    if sr != SAMPLE_RATE:
+        # Resample sederhana (interpolasi linear); aplikasi sudah mengirim 16 kHz
+        n = int(len(signal) * SAMPLE_RATE / sr)
+        signal = np.interp(np.linspace(0, len(signal), n, endpoint=False), np.arange(len(signal)), signal).astype(np.float32)
+    return signal
+
+
+@app.get("/health")
+def health():
+    return {"ok": True, "model_ready": META is not None, "trained_at": META and META.get("trained_at")}
+
+
+@app.post("/analyze")
+async def analyze(file: UploadFile = File(...), x_api_key: str = Header(default="")):
+    if API_KEY and not secrets.compare_digest(x_api_key, API_KEY):
+        raise HTTPException(401, "API key tidak valid")
+
+    signal = read_wav(await file.read())
+    duration = len(signal) / SAMPLE_RATE
+    if duration < MIN_SECONDS:
+        raise HTTPException(422, f"Rekaman terlalu pendek ({duration:.1f} detik). Minimal {MIN_SECONDS:.0f} detik.")
+    signal = signal[: int(MAX_SECONDS * SAMPLE_RATE)]
+
+    feats = extract_signal(signal, SAMPLE_RATE).reindex(FEATURE_NAMES)
+    if not has_speech(feats):
+        raise HTTPException(422, "Suara bicara tidak terdeteksi. Coba rekam di tempat yang lebih tenang dan bicara lebih dekat ke mikrofon.")
+
+    reference = (META or {}).get("reference", {})
+    acoustic = []
+    for name, info in KEY_FEATURES.items():
+        value = float(feats[name])
+        item = {"id": name, "label": info["label"], "unit": info["unit"], "value": display_value(name, value)}
+        if name in reference:
+            ref = reference[name]
+            item["percentile"] = percentile_of(value, ref["quantiles"])
+            item["median_not_depressed"] = display_value(name, ref["median_not_depressed"])
+            item["median_depressed"] = display_value(name, ref["median_depressed"])
+        acoustic.append(item)
+
+    result = {
+        "model_ready": META is not None,
+        "duration_sec": round(duration, 1),
+        "acoustic": acoustic,
+    }
+
+    if META is not None:
+        dm = xgb.DMatrix(pd.DataFrame([feats.values], columns=FEATURE_NAMES))
+        proba = float(CLF.predict(dm)[0])
+        score = float(np.clip(REG.predict(dm)[0], 0, 24))
+        # Kontribusi tiap fitur terhadap prediksi (nilai SHAP dari XGBoost)
+        contribs = CLF.predict(dm, pred_contribs=True)[0][:-1]
+        top = np.argsort(-np.abs(contribs))[:5]
+        result["prediction"] = {
+            "probability": round(proba, 3),
+            "threshold": META["threshold"],
+            "indicated": proba >= META["threshold"],
+            "phq8_estimate": round(score, 1),
+            "severity": severity(score),
+            "top_factors": [
+                {
+                    "id": FEATURE_NAMES[i],
+                    "label": feature_label(FEATURE_NAMES[i]),
+                    "direction": "menaikkan" if contribs[i] > 0 else "menurunkan",
+                    "impact": round(float(abs(contribs[i])), 3),
+                }
+                for i in top
+            ],
+        }
+        result["model"] = {
+            "dataset": META["dataset"],
+            "feature_set": META["feature_set"],
+            "metrics": META.get("metrics", {}),
+            "trained_at": META.get("trained_at"),
+        }
+
+    return result
