@@ -39,6 +39,7 @@ type MlResult = {
     severity: { level: string; label: string };
     top_factors: Array<{ label: string; direction: string; impact: number }>;
   };
+  emotion?: { label: string; confidence: number; probabilities: Record<string, number> };
   model?: Record<string, unknown>;
 };
 
@@ -57,7 +58,10 @@ Konteks data:
 - Fitur akustik diekstrak dengan openSMILE (eGeMAPS). "percentile" = posisi pengguna dibanding peserta dataset riset DAIC-WOZ (0-100).
 - Jika ada "prediction": model XGBoost yang dilatih pada DAIC-WOZ memperkirakan indikasi gejala depresi (PHQ-8 >= 10) dari suara.
   "probability" adalah keyakinan model, "phq8_estimate" perkiraan skor PHQ-8 (0-24), "top_factors" fitur yang paling memengaruhi.
-- Jika "model_ready" false, hanya ada fitur akustik tanpa prediksi.
+- Jika "model_ready" false, tidak ada prediksi depresi.
+- Jika ada "emotion": model XGBoost lain (dilatih dari rekaman aktor RAVDESS/CREMA-D) menebak kesan emosi suara
+  ("label" + "probabilities"). Ini hanya kesan nada suara, bukan perasaan sebenarnya; gunakan dengan hati-hati,
+  terutama jika "confidence" rendah (< 0.5).
 
 Aturan penting:
 1. Ini SKRINING, BUKAN DIAGNOSIS. Jangan pernah menyatakan pengguna "mengalami depresi". Pakai kata seperti "ada tanda", "cenderung", "mungkin".
@@ -66,7 +70,8 @@ Aturan penting:
 4. Beri 2-4 saran praktis dan lembut untuk hari ini.
 5. Set "seek_help" true jika prediksi menunjukkan indikasi (indicated true) atau tingkat sedang ke atas. Saat itu, ajak dengan lembut untuk berbicara dengan psikolog (bisa lewat fitur Konsultasi AMARTA) atau layanan SEJIWA 119 ext. 8.
 6. Jangan menyebut angka probabilitas mentah atau istilah teknis seperti "eGeMAPS", "XGBoost", "SHAP".
-7. "mood_label": 1-3 kata yang menggambarkan kesan suara, mis. "Tenang", "Lelah", "Tertekan", "Bersemangat".`;
+7. "mood_label": 1-3 kata yang menggambarkan kesan suara, mis. "Tenang", "Lelah", "Tertekan", "Bersemangat".
+   Selaraskan dengan "emotion" jika ada dan cukup yakin.`;
 
 async function interpret(result: MlResult): Promise<Interpretation | null> {
   const key = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("LOVABLE_API_KEY");
@@ -78,6 +83,7 @@ async function interpret(result: MlResult): Promise<Interpretation | null> {
     duration_sec: result.duration_sec,
     acoustic: result.acoustic,
     prediction: result.prediction,
+    emotion: result.emotion,
   };
 
   const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {

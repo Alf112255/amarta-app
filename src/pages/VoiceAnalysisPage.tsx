@@ -29,6 +29,10 @@ type AnalysisResult = {
     top_factors: { id: string; label: string; direction: string; impact: number }[];
   };
   model?: { dataset: string; metrics?: Record<string, Record<string, number>> };
+  emotion?: {
+    label: string; confidence: number; probabilities: Record<string, number>;
+    datasets?: string[]; accuracy?: number;
+  };
   interpretation: null | {
     mood_label: string; summary: string; insights: string[]; suggestions: string[]; seek_help: boolean;
   };
@@ -51,6 +55,10 @@ const SEVERITY_STYLE: Record<string, { color: string; bar: string }> = {
   sedang: { color: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500" },
   cukup_berat: { color: "text-orange-600 dark:text-orange-400", bar: "bg-orange-500" },
   berat: { color: "text-red-600 dark:text-red-400", bar: "bg-red-500" },
+};
+
+const EMOTION_EMOJI: Record<string, string> = {
+  netral: "😐", senang: "😊", sedih: "😔", marah: "😠", takut: "😰", jijik: "😖",
 };
 
 const percentileText = (p: number) =>
@@ -642,6 +650,9 @@ const VoiceAnalysisPage = () => {
                 </div>
               )}
 
+              {/* Kesan emosi (model RAVDESS / CREMA-D) */}
+              {result.emotion && <EmotionCard emotion={result.emotion} />}
+
               {/* Indikasi dari model XGBoost */}
               {result.prediction ? (
                 <IndicationCard prediction={result.prediction} />
@@ -649,7 +660,7 @@ const VoiceAnalysisPage = () => {
                 <div className="liquid-glass-card rounded-[24px] p-5 flex gap-3">
                   <Info className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Model skrining belum aktif, jadi yang ditampilkan baru pengukuran akustik suaramu.
+                    Model skrining gejala depresi belum aktif, jadi bagian itu belum ditampilkan.
                   </p>
                 </div>
               )}
@@ -811,6 +822,41 @@ const IndicationCard = ({ prediction }: { prediction: NonNullable<AnalysisResult
     </div>
   );
 };
+
+const EmotionCard = ({ emotion }: { emotion: NonNullable<AnalysisResult["emotion"]> }) => (
+  <div className="liquid-glass-card rounded-[28px] p-5">
+    <p className="text-xs font-medium text-muted-foreground">Kesan emosi dari nada suaramu</p>
+    <div className="flex items-center gap-3 mt-2">
+      <span className="text-4xl" aria-hidden>{EMOTION_EMOJI[emotion.label] ?? "🙂"}</span>
+      <div>
+        <p className="text-2xl font-bold tracking-tight text-foreground capitalize">{emotion.label}</p>
+        <p className="text-xs text-muted-foreground">
+          {emotion.confidence >= 0.5 ? "cukup jelas" : "samar, campuran beberapa emosi"}
+        </p>
+      </div>
+    </div>
+    <div className="mt-4 space-y-2">
+      {Object.entries(emotion.probabilities).map(([label, p]) => (
+        <div key={label} className="flex items-center gap-3">
+          <span className="w-14 text-xs text-muted-foreground capitalize">{label}</span>
+          <div className="flex-1 h-1.5 rounded-full bg-foreground/10 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${p * 100}%` }}
+              transition={{ ...ios.smooth, delay: 0.1 }}
+              className={`h-full rounded-full ${label === emotion.label ? "bg-[#076653] dark:bg-[#E3EF26]" : "bg-foreground/25"}`}
+            />
+          </div>
+          <span className="w-9 text-right text-[11px] tabular-nums text-muted-foreground">{Math.round(p * 100)}%</span>
+        </div>
+      ))}
+    </div>
+    <p className="text-[11px] text-muted-foreground mt-3 leading-relaxed">
+      Ditebak dari nada suara saja, bukan dari isi ceritamu. Model ini belajar dari rekaman aktor, jadi anggap sebagai
+      gambaran kasar.
+    </p>
+  </div>
+);
 
 const AcousticRow = ({ item }: { item: AcousticItem }) => (
   <div className="py-3 first:pt-0 last:pb-0">

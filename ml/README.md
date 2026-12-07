@@ -8,7 +8,8 @@ Aplikasi (rekam suara)
       └─ Supabase Edge Function `analyze-voice-emotion`
           ├─ Layanan ML (folder ini, Python/FastAPI)
           │    ├─ openSMILE  → 88 fitur suara (eGeMAPSv02)
-          │    └─ XGBoost    → indikasi gejala depresi (dilatih dari DAIC-WOZ)
+          │    ├─ XGBoost    → indikasi gejala depresi (dilatih dari DAIC-WOZ)
+          │    └─ XGBoost    → kesan emosi suara (dilatih dari RAVDESS + CREMA-D)
           └─ Gemini          → penjelasan & saran dalam Bahasa Indonesia
 ```
 
@@ -16,14 +17,42 @@ Aplikasi (rekam suara)
 | --- | --- |
 | **DAIC-WOZ** | Dataset pembanding & data latih. Wawancara klinis + skor kuesioner PHQ-8. |
 | **openSMILE** | Ekstraksi fitur suara: nada, variasi nada, volume, jitter, shimmer, HNR, laju bicara, jeda, dll. |
-| **XGBoost** | Memperkirakan indikasi gejala depresi (PHQ-8 ≥ 10) dan perkiraan skor PHQ-8 dari fitur suara. |
+| **XGBoost** | Model 1: indikasi gejala depresi (PHQ-8 ≥ 10) dan perkiraan skor PHQ-8. Model 2: kesan emosi (netral, senang, sedih, marah, takut, jijik). |
+| **RAVDESS + CREMA-D** | Dataset emosi yang bebas diunduh, untuk melatih model 2. |
 | **Gemini** | Menerjemahkan angka-angka menjadi penjelasan yang empatik dan saran praktis. |
 
 > **Penting:** hasilnya adalah **skrining, bukan diagnosis**. Lihat bagian [Batasan](#batasan).
 
+Kedua model **opsional dan berdiri sendiri**. Layanan memuat model yang file-nya ada di folder `model/`.
+Jadi kamu bisa mulai dengan model emosi saja (datanya bebas diunduh) sambil menunggu akses DAIC-WOZ.
+
 ---
 
-## 1. Dapatkan dataset DAIC-WOZ
+## 1a. Model emosi (RAVDESS + CREMA-D), bisa langsung
+
+1. **RAVDESS**: unduh `Audio_Speech_Actors_01-24.zip` dari https://zenodo.org/records/1188976,
+   ekstrak ke `ml/data/ravdess/` (berisi `Actor_01` … `Actor_24`).
+   Lisensi CC BY-NC-SA 4.0: non-komersial, wajib mencantumkan atribusi.
+2. **CREMA-D**: unduh folder `AudioWAV` dari https://github.com/CheyneyComputerScience/CREMA-D
+   (memakai Git LFS: `git lfs install && git clone https://github.com/CheyneyComputerScience/CREMA-D.git`),
+   lalu letakkan di `ml/data/crema-d/AudioWAV/`. Lisensi Open Database License.
+3. Latih (setelah langkah instalasi di bagian 2):
+
+```bash
+python train_emotion.py --ravdess data/ravdess --cremad data/crema-d/AudioWAV --out model
+```
+
+Hasilnya `model/emotion_clf.json` dan `model/emotion_meta.json`. Akurasi diuji pada **aktor yang tidak
+pernah dilihat model** (pembagian per pembicara), lalu model akhir dilatih ulang dengan semua data.
+Sebagai gambaran, fitur eGeMAPS + XGBoost untuk 6 emosi biasanya mencapai akurasi sekitar 45–60%
+(tebakan acak = 17%). Model ini belajar dari suara aktor yang memerankan emosi, sehingga pada suara
+sehari-hari hasilnya lebih samar.
+
+Atribusi yang perlu dicantumkan di aplikasi/laporan:
+- Livingstone & Russo (2018). *The Ryerson Audio-Visual Database of Emotional Speech and Song (RAVDESS)*. PLoS ONE.
+- Cao dkk. (2014). *CREMA-D: Crowd-sourced Emotional Multimodal Actors Dataset*. IEEE Trans. Affective Computing.
+
+## 1b. Model depresi: dapatkan dataset DAIC-WOZ
 
 DAIC-WOZ **tidak bisa diunduh bebas**. Dataset ini dirilis oleh USC Institute for Creative Technologies
 hanya untuk **riset akademik** setelah menandatangani perjanjian lisensi (EULA).
@@ -90,8 +119,9 @@ ML_API_KEY=rahasia-panjang uvicorn service:app --port 7860
 # cek: http://localhost:7860/health  → "model_ready": true
 ```
 
-Tanpa folder `model/`, layanan tetap jalan tetapi hanya mengembalikan fitur akustik
-(`"model_ready": false`, tanpa prediksi).
+Model yang file-nya tidak ada akan dilewati: `/health` menunjukkan `model_ready` (depresi) dan
+`emotion_model_ready` (emosi). Tanpa model sama sekali, layanan hanya mengembalikan fitur akustik.
+Untuk build Docker tanpa model, buat folder kosong dulu: `mkdir model`.
 
 ### Deploy ke Hugging Face Spaces (gratis, disarankan)
 
@@ -144,6 +174,8 @@ npx supabase functions deploy analyze-voice-emotion
 
 ## Batasan
 
+- **Emosi diperankan:** RAVDESS dan CREMA-D berisi aktor yang membaca kalimat dengan emosi tertentu.
+  Emosi alami biasanya jauh lebih halus, jadi hasil model emosi sebaiknya dibaca sebagai "kesan nada".
 - **Bukan diagnosis.** Hasilnya hanya skrining otomatis. Aplikasi selalu menampilkan pengingat ini
   dan mengarahkan ke psikolog atau layanan SEJIWA 119 ext. 8 jika ada indikasi.
 - **Bahasa & budaya:** DAIC-WOZ berisi wawancara berbahasa Inggris dengan peserta di AS. Pola suara

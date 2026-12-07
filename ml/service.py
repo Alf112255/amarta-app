@@ -6,6 +6,9 @@ POST /analyze   body: file WAV (multipart, field "file"), 16 kHz mono disarankan
 GET  /health    status layanan & apakah model sudah dimuat
 
 Alur: WAV -> openSMILE (eGeMAPS) -> XGBoost -> hasil + pembanding DAIC-WOZ.
+Dua model opsional (masing-masing aktif jika file-nya ada di MODEL_DIR):
+  - model_clf.json + model_reg.json + meta.json        indikasi depresi (DAIC-WOZ)
+  - emotion_clf.json + emotion_meta.json               kesan emosi (RAVDESS / CREMA-D)
 Interpretasi bahasa alami (Gemini) dilakukan di Supabase Edge Function.
 """
 from __future__ import annotations
@@ -48,6 +51,19 @@ def _load():
 META, CLF, REG = _load()
 
 
+def _load_emotion():
+    meta_path = MODEL_DIR / "emotion_meta.json"
+    if not meta_path.exists():
+        return None, None
+    meta = json.loads(meta_path.read_text())
+    clf = xgb.Booster()
+    clf.load_model(MODEL_DIR / "emotion_clf.json")
+    return meta, clf
+
+
+EMO_META, EMO_CLF = _load_emotion()
+
+
 def severity(score: float) -> dict:
     """Kategori keparahan PHQ-8 (Kroenke dkk., 2009)."""
     for limit, level, label in [
@@ -80,7 +96,12 @@ def read_wav(raw: bytes) -> np.ndarray:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "model_ready": META is not None, "trained_at": META and META.get("trained_at")}
+    return {
+        "ok": True,
+        "model_ready": META is not None,
+        "emotion_model_ready": EMO_META is not None,
+        "trained_at": META and META.get("trained_at"),
+    }
 
 
 @app.post("/analyze")
@@ -115,9 +136,20 @@ async def analyze(file: UploadFile = File(...), x_api_key: str = Header(default=
         "duration_sec": round(duration, 1),
         "acoustic": acoustic,
     }
+    dm = xgb.DMatrix(pd.DataFrame([feats.values], columns=FEATURE_NAMES))
+
+    if EMO_META is not None:
+        probs = EMO_CLF.predict(dm)[0]
+        order = np.argsort(-probs)
+        result["emotion"] = {
+            "label": EMO_META["emotions"][int(order[0])],
+            "confidence": round(float(probs[order[0]]), 3),
+            "probabilities": {EMO_META["emotions"][int(i)]: round(float(probs[i]), 3) for i in order},
+            "datasets": EMO_META.get("datasets", []),
+            "accuracy": EMO_META.get("metrics", {}).get("accuracy"),
+        }
 
     if META is not None:
-        dm = xgb.DMatrix(pd.DataFrame([feats.values], columns=FEATURE_NAMES))
         proba = float(CLF.predict(dm)[0])
         score = float(np.clip(REG.predict(dm)[0], 0, 24))
         # Kontribusi tiap fitur terhadap prediksi (nilai SHAP dari XGBoost)
