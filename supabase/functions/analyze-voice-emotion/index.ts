@@ -5,7 +5,7 @@
 //   ML_SERVICE_URL   URL layanan ML, mis. https://nama-space.hf.space
 //   ML_API_KEY       kunci rahasia yang sama dengan di layanan ML
 //   ML_SERVICE_TOKEN opsional, token Hugging Face (read) jika layanan ML di-host sebagai Space privat
-//   GEMINI_API_KEY   API key Google AI Studio (jika kosong, memakai LOVABLE_API_KEY seperti fungsi chat)
+//   GEMINI_API_KEY   API key Google AI Studio khusus analisis suara (terpisah dari key fitur chat)
 //   GEMINI_MODEL     opsional; jika kosong/tidak tersedia, dicoba berurutan: gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-latest
 
 const corsHeaders = {
@@ -75,7 +75,7 @@ Aturan penting:
    Selaraskan dengan "emotion" jika ada dan cukup yakin.`;
 
 async function interpret(result: MlResult): Promise<Interpretation | null> {
-  const key = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("LOVABLE_API_KEY");
+  const key = Deno.env.get("GEMINI_API_KEY");
   if (!key) return null;
   // Model dicoba berurutan: jika satu dihentikan Google (404) atau sedang penuh (429/503), pakai berikutnya
   const models = [
