@@ -162,7 +162,7 @@ Di Supabase Dashboard → **Edge Functions → Secrets**, tambahkan:
 | `ML_API_KEY` | sama persis dengan `ML_API_KEY` di layanan ML |
 | `ML_SERVICE_TOKEN` | token Hugging Face (Read), jika Space-nya privat |
 | `GEMINI_API_KEY` | API key dari https://aistudio.google.com/apikey (jika kosong, memakai `LOVABLE_API_KEY` seperti fitur chat) |
-| `GEMINI_MODEL` | opsional, default `gemini-2.5-flash` |
+| `GEMINI_MODEL` | opsional. Jika kosong, dicoba berurutan `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `gemini-flash-latest` (otomatis pindah jika model penuh atau dihentikan Google) |
 
 Lalu deploy fungsinya:
 

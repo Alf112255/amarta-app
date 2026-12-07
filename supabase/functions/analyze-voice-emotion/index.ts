@@ -6,7 +6,7 @@
 //   ML_API_KEY       kunci rahasia yang sama dengan di layanan ML
 //   ML_SERVICE_TOKEN opsional, token Hugging Face (read) jika layanan ML di-host sebagai Space privat
 //   GEMINI_API_KEY   API key Google AI Studio (jika kosong, memakai LOVABLE_API_KEY seperti fungsi chat)
-//   GEMINI_MODEL     opsional, default gemini-2.5-flash
+//   GEMINI_MODEL     opsional; jika kosong/tidak tersedia, dicoba berurutan: gemini-3.5-flash-lite, gemini-3.1-flash-lite, gemini-flash-latest
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,7 +51,8 @@ type Interpretation = {
   seek_help: boolean;
 };
 
-const SYSTEM_PROMPT = `Kamu adalah AMARTA, pendamping kesehatan mental yang hangat dan berlandaskan filosofi "Nrimo ing Pandum".
+const SYSTEM_PROMPT =
+  `Kamu adalah AMARTA, pendamping kesehatan mental yang hangat dan berlandaskan filosofi "Nrimo ing Pandum".
 Tugasmu: menjelaskan hasil analisis suara kepada pengguna dalam Bahasa Indonesia yang santai, empatik, dan mudah dipahami.
 
 Konteks data:
@@ -76,7 +77,15 @@ Aturan penting:
 async function interpret(result: MlResult): Promise<Interpretation | null> {
   const key = Deno.env.get("GEMINI_API_KEY") ?? Deno.env.get("LOVABLE_API_KEY");
   if (!key) return null;
-  const model = Deno.env.get("GEMINI_MODEL") ?? "gemini-2.5-flash";
+  // Model dicoba berurutan: jika satu dihentikan Google (404) atau sedang penuh (429/503), pakai berikutnya
+  const models = [
+    Deno.env.get("GEMINI_MODEL"),
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-latest",
+  ].filter(
+    (m, i, arr): m is string => !!m && arr.indexOf(m) === i,
+  );
 
   const data = {
     model_ready: result.model_ready,
@@ -86,34 +95,55 @@ async function interpret(result: MlResult): Promise<Interpretation | null> {
     emotion: result.emotion,
   };
 
-  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: `Hasil analisis suara pengguna:\n${JSON.stringify(data)}` }] }],
-      generationConfig: {
-        temperature: 0.6,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "OBJECT",
-          properties: {
-            mood_label: { type: "STRING" },
-            summary: { type: "STRING" },
-            insights: { type: "ARRAY", items: { type: "STRING" } },
-            suggestions: { type: "ARRAY", items: { type: "STRING" } },
-            seek_help: { type: "BOOLEAN" },
-          },
-          required: ["mood_label", "summary", "insights", "suggestions", "seek_help"],
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: "user", parts: [{ text: `Hasil analisis suara pengguna:\n${JSON.stringify(data)}` }] }],
+    generationConfig: {
+      temperature: 0.6,
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: "OBJECT",
+        properties: {
+          mood_label: { type: "STRING" },
+          summary: { type: "STRING" },
+          insights: { type: "ARRAY", items: { type: "STRING" } },
+          suggestions: { type: "ARRAY", items: { type: "STRING" } },
+          seek_help: { type: "BOOLEAN" },
         },
+        required: ["mood_label", "summary", "insights", "suggestions", "seek_help"],
       },
-    }),
+    },
   });
 
-  if (!resp.ok) {
-    console.error("Gemini error", resp.status, await resp.text());
-    return null;
+  // Total waktu tunggu Gemini dibatasi agar pengguna tidak menunggu terlalu lama;
+  // jika habis, hasil analisis suara tetap dikirim tanpa ringkasan.
+  const deadline = Date.now() + 40_000;
+  let resp: Response | null = null;
+  outer: for (const model of models) {
+    // Model yang sedang penuh (429/503) atau lambat dicoba ulang sekali setelah jeda singkat
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 2_000) break outer;
+      try {
+        resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+          body: payload,
+          signal: AbortSignal.timeout(Math.min(15_000, remaining)),
+        });
+      } catch (e) {
+        console.error("Gemini timeout/network", model, e instanceof Error ? e.message : e);
+        resp = null;
+        break; // terlalu lama: langsung coba model berikutnya
+      }
+      if (resp.ok) break outer;
+      console.error("Gemini error", model, resp.status, (await resp.text()).slice(0, 300));
+      if (![404, 429, 500, 503].includes(resp.status)) return null;
+      if (resp.status === 404) break; // model tidak tersedia: langsung ke model berikutnya
+      await new Promise((r) => setTimeout(r, 1200));
+    }
   }
+  if (!resp?.ok) return null;
   const out = await resp.json();
   const text = out?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) return null;
@@ -140,7 +170,9 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "Body request tidak valid." }, 400);
   }
-  if (audio.byteLength > MAX_AUDIO_BYTES) return json({ error: "Rekaman terlalu besar. Maksimal sekitar 2 menit." }, 413);
+  if (audio.byteLength > MAX_AUDIO_BYTES) {
+    return json({ error: "Rekaman terlalu besar. Maksimal sekitar 2 menit." }, 413);
+  }
 
   // 1) openSMILE + XGBoost di layanan ML
   const form = new FormData();
