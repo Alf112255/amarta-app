@@ -16,6 +16,7 @@ import AlertsPage from "@/pages/AlertsPage";
 import ConsultationPage from "@/pages/ConsultationPage";
 import BookingPage from "@/pages/BookingPage";
 import MedicalFocusPage from "@/pages/MedicalFocusPage";
+import MoodCalendarPage from "@/pages/MoodCalendarPage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -65,6 +66,7 @@ const App = () => (
               <Route path="/consultation" element={<ProtectedRoute><ConsultationPage /></ProtectedRoute>} />
               <Route path="/booking" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
               <Route path="/medical-focus" element={<ProtectedRoute><MedicalFocusPage /></ProtectedRoute>} />
+              <Route path="/mood" element={<ProtectedRoute><MoodCalendarPage /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

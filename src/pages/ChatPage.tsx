@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Loader2 } from "lucide-react";
+import { Send, Loader2, Trash2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { clearChat, fetchChat, fetchMoods, fetchVoiceHistory, saveChatMessage } from "@/lib/history";
+import { dateKey, EMOTION_VALENCE, latestVoiceWithin, MOODS, type VoiceRecord } from "@/lib/insights";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -12,17 +15,77 @@ import { ChevronLeft } from "lucide-react";
 type Message = { role: "user" | "assistant"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/amarta-chat`;
+const MAX_CONTEXT_MESSAGES = 20;
+
+const DEFAULT_GREETING: Message = {
+  role: "assistant",
+  content:
+    "Halo, aku AMARTA. Senang sekali kamu ada di sini hari ini. Kadang hidup membawa kita ke hari-hari yang tak terduga, ya? Mari kita belajar nrimo ing pandum bersama—menerima setiap rasa yang hadir hari ini dengan ikhlas. Ceritakan apa pun yang sedang membebani hatimu, aku di sini menemanimu.",
+};
+
+/** Sapaan yang menyesuaikan hasil analisis suara terakhir */
+function voiceGreeting(v: VoiceRecord): string {
+  const kesan = (v.mood_label ?? v.emotion_label ?? "").toLowerCase();
+  const positive = v.emotion_label ? (EMOTION_VALENCE[v.emotion_label] ?? 0.5) >= 0.7 : false;
+  if (!kesan) return "Aku lihat kamu baru saja merekam suaramu. Bagaimana perasaanmu sekarang?";
+  return positive
+    ? `Tadi suaramu terdengar ${kesan}. Senang mendengarnya! Ada cerita yang ingin kamu bagi hari ini?`
+    : `Tadi suaramu terdengar ${kesan}. Mau cerita apa yang sedang kamu rasakan? Aku di sini mendengarkan, pelan-pelan saja.`;
+}
+
+/** Konteks tersembunyi untuk AMARTA: hasil analisis suara terakhir & mood hari ini */
+function buildContext(v: VoiceRecord | null, todayMood: number | null): string | null {
+  const parts: string[] = [];
+  if (v) {
+    const when = new Date(v.created_at).toLocaleString("id-ID", { weekday: "long", hour: "2-digit", minute: "2-digit" });
+    parts.push(
+      `Analisis suara terakhir pengguna (${when}): kesan "${v.mood_label ?? "-"}", emosi nada suara dominan "${v.emotion_label ?? "-"}".` +
+        (v.summary ? ` Ringkasan: ${v.summary}` : ""),
+    );
+  }
+  if (todayMood !== null) parts.push(`Mood yang dicatat pengguna hari ini: ${MOODS[todayMood].label}.`);
+  if (!parts.length) return null;
+  return `[Catatan untuk AMARTA, jangan dikutip mentah-mentah] ${parts.join(" ")} Gunakan ini untuk memahami kondisi pengguna dengan empati, tanpa menyebut angka atau istilah teknis.`;
+}
 
 const ChatPage = () => {
   const { t, language } = useLanguage();
   const navigate = useNavigate();
   
-  const [messages, setMessages] = useState<Message[]>([
-    { 
-      role: "assistant", 
-      content: "Halo, aku AMARTA. Senang sekali kamu ada di sini hari ini. Kadang hidup membawa kita ke hari-hari yang tak terduga, ya? Mari kita belajar nrimo ing pandum bersama—menerima setiap rasa yang hadir hari ini dengan ikhlas. Ceritakan apa pun yang sedang membebani hatimu, aku di sini menemanimu."
-    },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([DEFAULT_GREETING]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
+
+  const chatQ = useQuery({ queryKey: ["chat"], queryFn: () => fetchChat(100), staleTime: Infinity });
+  const voicesQ = useQuery({ queryKey: ["voice-history"], queryFn: () => fetchVoiceHistory(70) });
+  const moodsQ = useQuery({ queryKey: ["moods"], queryFn: () => fetchMoods(120) });
+  const latestVoice = latestVoiceWithin(voicesQ.data?.data ?? [], 24);
+  const todayMood = moodsQ.data?.data.find((m) => m.entry_date === dateKey(new Date()))?.mood ?? null;
+
+  // Muat riwayat chat sekali, lalu tambahkan sapaan jika ada analisis suara baru sejak chat terakhir
+  useEffect(() => {
+    if (historyLoaded || !chatQ.data || voicesQ.isLoading) return;
+    const history: Message[] = chatQ.data.data.map(({ role, content }) => ({ role, content }));
+    const lastChatAt = chatQ.data.data.at(-1)?.created_at ?? "";
+    const base = history.length ? history : [DEFAULT_GREETING];
+    if (latestVoice && latestVoice.created_at > lastChatAt) {
+      const greeting: Message = { role: "assistant", content: voiceGreeting(latestVoice) };
+      setMessages([...base, greeting]);
+      saveChatMessage("assistant", greeting.content);
+    } else {
+      setMessages(base);
+    }
+    setHistoryLoaded(true);
+  }, [chatQ.data, voicesQ.isLoading, latestVoice, historyLoaded]);
+
+  const handleClear = async () => {
+    if (!window.confirm("Hapus semua riwayat percakapan dengan AMARTA?")) return;
+    try {
+      await clearChat();
+      setMessages([DEFAULT_GREETING]);
+    } catch (e) {
+      console.error("Gagal menghapus riwayat chat", e);
+    }
+  };
 
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -46,6 +109,19 @@ const ChatPage = () => {
     setMessages(newMessages);
     setInput("");
     setIsLoading(true);
+    saveChatMessage("user", userMsg.content);
+
+    // Kirim pesan terakhir + konteks tersembunyi (tidak tampil & tidak disimpan)
+    const context = buildContext(latestVoice, todayMood);
+    const payload: Message[] = [
+      ...(context
+        ? ([
+            { role: "user", content: context },
+            { role: "assistant", content: "Baik, aku akan mengingatnya dengan penuh empati." },
+          ] as Message[])
+        : []),
+      ...newMessages.slice(-MAX_CONTEXT_MESSAGES),
+    ];
 
     try {
       const resp = await fetch(CHAT_URL, {
@@ -55,7 +131,7 @@ const ChatPage = () => {
           Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
         body: JSON.stringify({
-          messages: newMessages,
+          messages: payload,
           language,
         }),
       });
@@ -77,6 +153,7 @@ const ChatPage = () => {
 
       if (aiText) {
         setMessages((prev) => [...prev, { role: "assistant", content: aiText }]);
+        saveChatMessage("assistant", aiText);
       } else {
         throw new Error("Data tidak terduga");
       }
@@ -110,7 +187,7 @@ const ChatPage = () => {
             >
               <ChevronLeft className="w-5 h-5 relative z-10" strokeWidth={2.5} />
             </motion.button>
-            <div className="flex flex-col items-center flex-1 pr-10 text-center">
+            <div className="flex flex-col items-center flex-1 text-center">
               <h1 className="text-base font-bold text-foreground tracking-tight">Chat AMARTA</h1>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
@@ -119,6 +196,15 @@ const ChatPage = () => {
                 </p>
               </div>
             </div>
+            <motion.button
+              whileTap={{ scale: 0.86 }}
+              transition={ios.snappy}
+              onClick={handleClear}
+              aria-label="Hapus riwayat chat"
+              className="liquid-glass rounded-full text-muted-foreground w-10 h-10 shrink-0 flex items-center justify-center"
+            >
+              <Trash2 className="w-4 h-4 relative z-10" />
+            </motion.button>
             </div>
           </header>
 
