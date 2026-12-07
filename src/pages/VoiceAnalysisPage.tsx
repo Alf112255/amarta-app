@@ -656,14 +656,16 @@ const VoiceAnalysisPage = () => {
               {/* Kesan emosi (model RAVDESS / CREMA-D) */}
               {result.emotion && <EmotionCard emotion={result.emotion} />}
 
-              {/* Indikasi dari model XGBoost */}
-              {result.prediction ? (
-                <IndicationCard prediction={result.prediction} />
-              ) : (
+              {/* Indikasi dari model XGBoost (hanya tampil jika model DAIC-WOZ sudah aktif) */}
+              {result.prediction && <IndicationCard prediction={result.prediction} />}
+
+              {/* Ringkasan & saran AI tidak tersedia (mis. Gemini sedang sibuk) */}
+              {!result.interpretation && (
                 <div className="liquid-glass-card rounded-[24px] p-5 flex gap-3">
                   <Info className="w-5 h-5 text-muted-foreground shrink-0 mt-0.5" />
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Model skrining gejala depresi belum aktif, jadi bagian itu belum ditampilkan.
+                    Ringkasan dan saran dari AI sedang tidak tersedia. Hasil pengukuran suaramu di bawah tetap akurat;
+                    coba analisis lagi beberapa saat lagi untuk mendapatkan saran.
                   </p>
                 </div>
               )}
