@@ -1,11 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Loader2, ArrowLeft } from "lucide-react";
+import { Send, Loader2 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AppLayout from "@/components/AppLayout";
 import { useNavigate } from "react-router-dom";
+import { ios } from "@/lib/motion";
+import { ChevronLeft } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -93,19 +95,21 @@ const ChatPage = () => {
   return (
     <AppLayout>
       {/* Wrapper utama menggunakan fixed h-screen untuk mengunci dimensi layar */}
-      <div className="fixed inset-0 z-40 bg-background flex justify-center overflow-hidden">
+      <div className="fixed inset-0 z-40 flex justify-center overflow-hidden">
         <div className="w-full max-w-2xl h-full flex flex-col relative">
           
           {/* --- FIXED iOS STYLE HEADER --- */}
-          <header className="shrink-0 pt-14 pb-4 px-4 bg-background/80 backdrop-blur-xl border-b border-border/20 flex items-center z-30 shadow-sm">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => navigate(-1)} 
-              className="rounded-full text-foreground/80 hover:bg-muted/50 w-10 h-10 shrink-0"
+          <header className="shrink-0 pt-12 pb-2 px-3 flex items-center z-30">
+            <div className="liquid-glass w-full rounded-[28px] p-2 flex items-center">
+            <motion.button
+              whileTap={{ scale: 0.86 }}
+              transition={ios.snappy}
+              onClick={() => navigate(-1)}
+              aria-label="Kembali"
+              className="liquid-glass rounded-full text-foreground w-10 h-10 shrink-0 flex items-center justify-center"
             >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
+              <ChevronLeft className="w-5 h-5 relative z-10" strokeWidth={2.5} />
+            </motion.button>
             <div className="flex flex-col items-center flex-1 pr-10 text-center">
               <h1 className="text-base font-bold text-foreground tracking-tight">Chat AMARTA</h1>
               <div className="flex items-center gap-1.5 mt-0.5">
@@ -115,37 +119,39 @@ const ChatPage = () => {
                 </p>
               </div>
             </div>
+            </div>
           </header>
 
           {/* --- SCROLLABLE AREA PESAN --- */}
           <main 
             ref={scrollRef} 
-            className="flex-1 overflow-y-auto px-4 py-6 space-y-6 scrollbar-hide bg-muted/5"
+            className="flex-1 overflow-y-auto px-4 py-6 space-y-5 scrollbar-hide"
           >
             <AnimatePresence initial={false}>
               {messages.map((msg, i) => (
                 <motion.div
                   key={i}
-                  initial={{ opacity: 0, y: 15, scale: 0.98 }}
+                  initial={{ opacity: 0, y: 14, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: "spring", damping: 25, stiffness: 300 }}
+                  transition={ios.bouncy}
+                  style={{ transformOrigin: msg.role === "user" ? "right bottom" : "left bottom" }}
                   className={`flex items-end gap-2.5 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   {msg.role === "assistant" && (
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-green-500 to-[#cc5833] flex items-center justify-center shadow-sm shrink-0 mb-1 border border-white/20">
-                      <span className="text-[10px] font-bold text-white italic">A</span>
+                    <div className="liquid-glass-tint w-7 h-7 rounded-full flex items-center justify-center shrink-0 mb-1">
+                      <span className="relative z-10 text-[10px] font-bold text-white italic">A</span>
                     </div>
                   )}
 
                   <div
                     className={`max-w-[85%] sm:max-w-[75%] px-5 py-3.5 text-[14px] leading-relaxed break-words whitespace-pre-wrap shadow-sm ${
                       msg.role === "user"
-                        ? "bg-gradient-to-br from-green-600 to-[#cc5833] text-white rounded-[22px] rounded-br-sm"
-                        : "bg-card text-card-foreground border border-border/40 rounded-[22px] rounded-bl-sm"
+                        ? "bg-gradient-to-br from-[#076653] to-[#0f8a6f] text-white rounded-[22px] rounded-br-md shadow-[0_8px_20px_-10px_rgba(7,102,83,0.6),inset_0_1px_1px_rgba(255,255,255,0.25)]"
+                        : "liquid-glass-card text-card-foreground rounded-[22px] rounded-bl-md"
                     }`}
                   >
                     {msg.role === "assistant" ? (
-                      <div className="prose prose-sm max-w-none text-current dark:prose-invert font-sans">
+                      <div className="relative z-10 prose prose-sm max-w-none text-current dark:prose-invert font-sans">
                         <ReactMarkdown>{msg.content}</ReactMarkdown>
                       </div>
                     ) : (
@@ -162,9 +168,9 @@ const ChatPage = () => {
                 animate={{ opacity: 1, y: 0 }} 
                 className="flex justify-start items-center gap-2 pl-9"
               >
-                <div className="bg-card rounded-[20px] rounded-bl-sm px-4 py-2.5 border border-border/40 shadow-sm flex items-center gap-2.5">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-green-600" />
-                  <span className="text-[11px] text-muted-foreground italic">AMARTA sedang mengetik...</span>
+                <div className="liquid-glass-card rounded-[20px] rounded-bl-md px-4 py-2.5 flex items-center gap-2.5">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#076653] dark:text-[#E3EF26] relative z-10" />
+                  <span className="relative z-10 text-[11px] text-muted-foreground italic">AMARTA sedang mengetik...</span>
                 </div>
               </motion.div>
             )}
@@ -173,9 +179,9 @@ const ChatPage = () => {
           </main>
 
           {/* --- FIXED iOS STYLE INPUT BAR --- */}
-          <footer className="shrink-0 px-4 pt-3 pb-[110px] bg-background/80 backdrop-blur-xl border-t border-border/20 z-30">
-            <div className="flex gap-2.5 items-end max-w-2xl mx-auto">
-              <div className="flex-1 relative">
+          <footer className="shrink-0 px-3 pt-2 pb-[110px] z-30">
+            <div className="liquid-glass rounded-[28px] p-1.5 flex gap-2 items-end max-w-2xl mx-auto">
+              <div className="flex-1 relative z-10">
                 <textarea
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
@@ -187,7 +193,7 @@ const ChatPage = () => {
                   }}
                   placeholder={t("chat.placeholder")}
                   rows={1}
-                  className="w-full bg-muted/40 hover:bg-muted/60 dark:bg-muted/20 dark:hover:bg-muted/30 rounded-[24px] px-5 py-3.5 text-[14px] text-foreground focus:outline-none border border-border/40 resize-none min-h-[48px] max-h-[120px] transition-all scrollbar-hide font-sans"
+                  className="w-full bg-transparent rounded-[22px] px-4 py-3 text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none resize-none min-h-[46px] max-h-[120px] scrollbar-hide font-sans"
                 />
               </div>
               <Button
@@ -195,7 +201,7 @@ const ChatPage = () => {
                 size="icon"
                 onClick={sendMessage}
                 disabled={!input.trim() || isLoading}
-                className="rounded-full w-12 h-12 flex-shrink-0 mb-0.5 active:scale-90 transition-transform bg-gradient-to-br from-green-600 to-[#cc5833] hover:shadow-lg disabled:opacity-50 border-none"
+                className="relative z-10 rounded-full w-11 h-11 flex-shrink-0 active:scale-90 transition-transform bg-gradient-to-br from-[#076653] to-[#0f8a6f] hover:shadow-lg disabled:opacity-40 border-none shadow-[inset_0_1px_1px_rgba(255,255,255,0.3)]"
               >
                 <Send className="w-5 h-5 ml-0.5 text-white" />
               </Button>

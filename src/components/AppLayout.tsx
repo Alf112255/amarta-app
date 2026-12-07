@@ -10,6 +10,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import FloatingHeartButton, { HEART_SIZE, type HeartPosition } from "@/components/FloatingHeartButton";
 import { ios } from "@/lib/motion";
+import AmbientBackground from "@/components/AmbientBackground";
 
 const PANEL_W = 360;
 const PANEL_H = 540;
@@ -365,7 +366,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <MotionConfig reducedMotion="user" transition={ios.smooth}>
-    <div className="h-screen w-full bg-background text-foreground transition-colors duration-300 font-sans flex flex-col overflow-hidden relative">
+    <div className="h-screen w-full text-foreground transition-colors duration-300 font-sans flex flex-col overflow-hidden relative isolate">
+      <AmbientBackground />
       <main className="flex-1 w-full z-10 overflow-y-auto scroll-smooth flex flex-col pt-safe">
         <motion.div
           key={location.pathname}

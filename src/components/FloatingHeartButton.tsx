@@ -17,6 +17,8 @@ const TOP_SAFE = 24;
 /** Ruang di bawah yang dipakai bar navigasi, supaya tombol tidak menutupinya */
 const BOTTOM_NAV_SPACE = 112;
 const STORAGE_KEY = "amarta_heart_position";
+/** Jarak posisi awal dari batas bawah, agar tidak menutupi tombol kirim/konfirmasi */
+const DEFAULT_LIFT = 96;
 
 export type HeartSide = "left" | "right";
 export type HeartPosition = { x: number; y: number; side: HeartSide };
@@ -48,8 +50,10 @@ const readStored = (): Stored => {
   } catch {
     /* abaikan data rusak */
   }
-  // Posisi awal: kanan bawah, tepat di atas bar navigasi
-  return { side: "right", yRatio: 1 };
+  // Posisi awal: kanan bawah, sedikit di atas bar navigasi & kolom input (chat/booking)
+  const b = getBounds();
+  const range = b.bottom - b.top || 1;
+  return { side: "right", yRatio: Math.max(0, (b.bottom - DEFAULT_LIFT - b.top) / range) };
 };
 
 /** Ubah posisi tersimpan (relatif) menjadi koordinat piksel untuk layar saat ini */

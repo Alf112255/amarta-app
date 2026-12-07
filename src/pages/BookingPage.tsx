@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Calendar, Clock, FileText, ShieldCheck, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { Calendar, Clock, FileText, ShieldCheck, CheckCircle2, AlertCircle, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import PageHeader from "@/components/PageHeader";
+import { ios } from "@/lib/motion";
 
 const generateUpcomingDays = () => {
   const days = [];
@@ -79,35 +81,32 @@ const BookingPage = () => {
 
   return (
     <AppLayout>
-      <div className="flex flex-col min-h-[calc(100vh-6rem)] pt-6 pb-56 relative overflow-x-hidden">
-        
-        <div className="px-4 mb-6 flex items-center gap-4 relative z-20">
-          <button 
-            onClick={() => navigate(-1)} 
-            className="w-10 h-10 rounded-full bg-white/40 dark:bg-black/20 border border-white/20 flex items-center justify-center text-foreground/80 hover:bg-white/60 shrink-0"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-bold tracking-tight italic font-sans text-foreground truncate">Jadwal Sesi</h1>
-            <p className="text-[10px] sm:text-xs font-bold text-muted-foreground uppercase tracking-widest mt-0.5 truncate">dr. Sarah Chen</p>
-          </div>
-          <button 
-            type="button" 
-            onClick={() => setShowCancelConfirmation(true)}
-            className="px-4 py-2 bg-red-100 text-red-500 rounded-[16px] text-[10px] font-bold tracking-widest uppercase shadow active:scale-95 transition-transform"
-          >
-            Batal
-          </button>
+      <div className="max-w-2xl mx-auto w-full flex flex-col pb-24 relative overflow-x-hidden">
+        <div className="px-4">
+          <PageHeader
+            title="Jadwal Sesi"
+            subtitle="dr. Sarah Chen · Psikolog Klinis"
+            right={
+              <motion.button
+                whileTap={{ scale: 0.92 }}
+                transition={ios.snappy}
+                type="button"
+                onClick={() => setShowCancelConfirmation(true)}
+                className="px-4 py-2.5 bg-red-500/10 text-red-500 rounded-full text-xs font-semibold"
+              >
+                Batal
+              </motion.button>
+            }
+          />
         </div>
 
-        <form onSubmit={handleBooking} className="space-y-8 flex-1">
+        <form onSubmit={handleBooking} className="space-y-6 flex-1">
           <div className="space-y-3 px-4">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#076653]" />
               <h2 className="text-sm font-bold tracking-tight text-foreground">Pilih Tanggal</h2>
             </div>
-            <div className="flex overflow-x-auto gap-3 pb-2 scrollbar-hide snap-x relative">
+            <div className="flex overflow-x-auto gap-2.5 py-1 -mx-4 px-4 scrollbar-hide snap-x relative">
               {UPCOMING_DAYS.map((day, idx) => {
                 const isSelected = selectedDay === idx;
                 return (
@@ -115,15 +114,13 @@ const BookingPage = () => {
                     key={idx}
                     type="button"
                     onClick={() => setSelectedDay(idx)}
-                    className={`relative snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-[20px] transition-all duration-300 ${
-                      !isSelected && "bg-white/40 dark:bg-white/5 border border-white/20 text-foreground"
-                    }`}
+                    className="liquid-glass relative snap-start shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-[20px] active:scale-95 transition-transform"
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="active-date-bg"
-                        className="absolute inset-0 bg-gradient-to-br from-[#076653] to-[#E3EF26] rounded-[20px] shadow-lg shadow-[#076653]/20"
-                        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                        className="absolute inset-0 z-[1] bg-gradient-to-br from-[#076653] to-[#9DB51E] rounded-[20px] shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_8px_20px_-8px_rgba(7,102,83,0.6)]"
+                        transition={ios.bouncy}
                       />
                     )}
                     <span className={`relative z-10 text-[10px] font-bold uppercase mb-1 ${isSelected ? 'text-white/80' : 'opacity-80 text-foreground'}`}>
@@ -151,15 +148,13 @@ const BookingPage = () => {
                     key={idx}
                     type="button"
                     onClick={() => setSelectedTime(time)}
-                    className={`relative py-3 rounded-[16px] text-xs font-bold transition-all duration-300 ${
-                      !isSelected && "bg-white/30 dark:bg-black/20 border border-white/20 text-foreground"
-                    }`}
+                    className="liquid-glass relative py-3 rounded-full text-xs font-semibold active:scale-95 transition-transform"
                   >
                     {isSelected && (
                       <motion.div
                         layoutId="active-time-bg"
-                        className="absolute inset-0 bg-gradient-to-br from-[#cc5833] to-[#e8813a] rounded-[16px] shadow-md shadow-[#cc5833]/30"
-                        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                        className="absolute inset-0 z-[1] bg-gradient-to-br from-[#cc5833] to-[#e8813a] rounded-full shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_8px_20px_-8px_rgba(204,88,51,0.6)]"
+                        transition={ios.bouncy}
                       />
                     )}
                     <span className={`relative z-10 ${isSelected ? 'text-white' : 'text-foreground'}`}>
@@ -181,14 +176,14 @@ const BookingPage = () => {
               onChange={(e) => setComplaint(e.target.value)}
               placeholder="Ceritakan sedikit apa yang sedang membebani pikiranmu..."
               rows={4}
-              className="w-full bg-white/40 dark:bg-black/20 backdrop-blur-xl border border-white/30 dark:border-white/10 rounded-[24px] p-5 text-sm focus:outline-none focus:ring-2 focus:ring-[#076653]/50 transition-all resize-none text-foreground placeholder:text-muted-foreground/60"
+              className="liquid-glass-card w-full rounded-[24px] p-5 text-sm focus:outline-none focus:ring-2 focus:ring-[#076653]/40 transition-shadow resize-none text-foreground placeholder:text-muted-foreground/60"
             />
           </div>
 
           <div className="px-4">
-            <div className="flex items-start gap-3 p-4 rounded-[20px] bg-green-500/10 border border-green-500/20">
+            <div className="liquid-glass-card flex items-start gap-3 p-4 rounded-[20px]">
               <ShieldCheck className="w-5 h-5 text-[#076653] shrink-0 mt-0.5" />
-              <p className="text-[10px] leading-relaxed text-muted-foreground font-medium">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 Sesi ini 100% rahasia dan aman. Informasi hanya akan dibaca oleh tenaga ahli bersertifikat.
               </p>
             </div>
@@ -199,9 +194,9 @@ const BookingPage = () => {
               whileTap={{ scale: 0.96 }}
               type="submit"
               disabled={selectedDay === null || !selectedTime || !complaint.trim() || isSuccess}
-              className="w-full py-4 rounded-[24px] font-bold text-sm text-black bg-gradient-to-r from-[#E3EF26] to-[#E2FBCE] shadow-lg shadow-[#E3EF26]/20 disabled:opacity-50 transition-all duration-300"
+              className="liquid-glass-tint w-full py-4 rounded-full font-semibold text-[15px] text-white disabled:opacity-50 transition-opacity"
             >
-              {isSuccess ? "Memproses..." : "Konfirmasi Sesi"}
+              <span className="relative z-10">{isSuccess ? "Memproses..." : "Konfirmasi Sesi"}</span>
             </motion.button>
           </div>
 
@@ -213,13 +208,13 @@ const BookingPage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[1000] flex flex-col items-center justify-center bg-black/80 backdrop-blur-lg px-6"
+              className="fixed inset-0 z-[10002] flex flex-col items-center justify-center bg-black/40 backdrop-blur-md px-6"
             >
               <motion.div
                 initial={{ scale: 0.8, opacity: 0, y: 20 }}
                 animate={{ scale: 1, opacity: 1, y: 0 }}
-                transition={{ type: "spring", damping: 20, stiffness: 300, delay: 0.2 }}
-                className="bg-white dark:bg-[#1C1C1E] p-8 rounded-[40px] flex flex-col items-center justify-center text-center shadow-2xl border border-white/20 w-full max-w-sm"
+                transition={{ ...ios.bouncy, delay: 0.1 }}
+                className="liquid-glass-thick p-8 rounded-[36px] flex flex-col items-center justify-center text-center w-full max-w-sm"
               >
                 <div className="w-20 h-20 bg-gradient-to-br from-[#076653] to-[#E3EF26] rounded-full flex items-center justify-center mb-6 shadow-xl shadow-[#076653]/30">
                   <CheckCircle2 className="w-10 h-10 text-white" strokeWidth={2.5} />
@@ -245,12 +240,13 @@ const BookingPage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-md px-6"
+              className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/40 backdrop-blur-md px-6"
             >
               <motion.div
-                initial={{ scale: 0.8, y: 20 }}
+                initial={{ scale: 0.85, y: 20 }}
                 animate={{ scale: 1, y: 0 }}
-                className="bg-white dark:bg-[#1C1C1E] p-8 rounded-[36px] flex flex-col items-center text-center shadow-2xl border border-white/20 w-full max-w-xs"
+                transition={ios.bouncy}
+                className="liquid-glass-thick p-7 rounded-[32px] flex flex-col items-center text-center w-full max-w-xs"
               >
                 <AlertCircle className="w-10 h-10 text-red-500 mb-6" strokeWidth={1.5} />
                 <h3 className="text-sm font-bold mb-2 text-foreground">Batalkan Pendaftaran?</h3>
@@ -260,13 +256,13 @@ const BookingPage = () => {
                 <div className="flex gap-3 w-full">
                   <button 
                     onClick={() => setShowCancelConfirmation(false)}
-                    className="flex-1 py-3 bg-gray-100 text-gray-700 rounded-[16px] text-[10px] font-bold tracking-widest uppercase active:scale-95 transition-transform"
+                    className="liquid-glass flex-1 py-3 text-foreground rounded-full text-xs font-semibold active:scale-95 transition-transform"
                   >
-                    Tidak
+                    <span className="relative z-10">Tidak</span>
                   </button>
                   <button 
                     onClick={handleCancelBooking}
-                    className="flex-1 py-3 bg-red-500 text-white rounded-[16px] text-[10px] font-bold tracking-widest uppercase shadow-md shadow-red-500/20 active:scale-95 transition-transform"
+                    className="flex-1 py-3 bg-red-500 text-white rounded-full text-xs font-semibold shadow-[inset_0_1px_1px_rgba(255,255,255,0.35)] active:scale-95 transition-transform"
                   >
                     Ya, Batal
                   </button>
@@ -282,7 +278,7 @@ const BookingPage = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/90 backdrop-blur-xl px-6"
+              className="fixed inset-0 z-[10002] flex items-center justify-center bg-black/70 backdrop-blur-xl px-6"
             >
               <motion.div
                 initial={{ scale: 0.8, opacity: 0 }}

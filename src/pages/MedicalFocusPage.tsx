@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  ArrowLeft, Play, Square, RefreshCw, Zap, 
-  Brain, Focus, BarChart3, Clock, BellRing 
+  Play, Square, RefreshCw, Zap, 
+  Brain, Focus, Clock, BellRing 
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import PageHeader from "@/components/PageHeader";
+import { ios } from "@/lib/motion";
 
 const recommendations = [
   {
@@ -38,7 +39,6 @@ const recommendations = [
 ];
 
 const MedicalFocusPage = () => {
-  const navigate = useNavigate();
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [isActive, setIsActive] = useState(false);
   const [totalTime, setTotalTime] = useState(300);
@@ -80,23 +80,11 @@ const MedicalFocusPage = () => {
   return (
     <AppLayout>
       {/* pt-28 memastikan header tidak memotong konten di mobile */}
-      <div className="max-w-6xl mx-auto w-full flex flex-col min-h-screen pt-28 pb-44 px-6 sm:px-28 overflow-x-hidden">
-        
-        <div className="flex items-center gap-5 mb-10 relative z-20">
-          <button 
-            onClick={() => navigate(-1)} 
-            className="w-11 h-11 rounded-full bg-white/40 dark:bg-white/5 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground hover:bg-white/60 transition-all shadow-sm active:scale-90"
-          >
-            <ArrowLeft className="w-6 h-6" />
-          </button>
-          <div>
-            <h1 className="text-2xl sm:text-4xl font-black italic text-foreground tracking-tight leading-none">Medical Focus</h1>
-            <p className="text-[10px] sm:text-xs uppercase font-bold text-muted-foreground tracking-[0.2em] mt-2">Pusat Regulasi Mandiri Alifi</p>
-          </div>
-        </div>
+      <div className="max-w-5xl mx-auto w-full flex flex-col pb-16 px-4 sm:px-8 overflow-x-hidden">
+        <PageHeader title="Medical Focus" subtitle="Latihan singkat untuk menenangkan diri" />
 
         {/* HERO TIMER SECTION - Diberikan padding internal lebih agar lingkaran tidak terpotong */}
-        <div className="p-10 sm:p-12 bg-gradient-to-br from-[#076653] to-[#0C342C] rounded-[50px] text-white relative overflow-hidden shadow-2xl border border-white/10 mb-16">
+        <div className="p-8 sm:p-12 bg-gradient-to-br from-[#076653] to-[#0C342C] rounded-[36px] text-white relative overflow-hidden shadow-[0_24px_48px_-20px_rgba(7,102,83,0.6)] ring-1 ring-white/10 mb-10">
           <div className="relative z-10 flex flex-col md:flex-row items-center gap-12">
             
             <div className="relative flex items-center justify-center shrink-0">
@@ -130,18 +118,18 @@ const MedicalFocusPage = () => {
             </div>
 
             <div className="flex flex-col items-center md:items-start text-center md:text-left flex-1">
-              <div className="px-4 py-1.5 bg-white/10 backdrop-blur-md border border-white/20 rounded-full text-[10px] font-bold tracking-widest uppercase mb-6 flex items-center gap-2 text-white">
+              <div className="liquid-glass px-4 py-1.5 rounded-full text-[11px] font-semibold mb-6 flex items-center gap-2 text-white">
                  <div className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#E3EF26] animate-pulse' : 'bg-white/30'}`} /> {isActive ? "Latihan Sedang Berjalan" : "Siap Memulai"}
               </div>
-              <h2 className="text-3xl sm:text-5xl font-black mb-4 italic tracking-tight leading-none text-white">{activeTitle}</h2>
-              <p className="text-sm leading-relaxed opacity-70 italic mb-10 max-w-sm text-white text-balance">Ikuti instruksi visual dan pertahankan ritme tubuh Anda hingga sinyal bunyi terdengar.</p>
+              <h2 className="text-2xl sm:text-4xl font-bold mb-3 tracking-tight leading-tight text-white">{activeTitle}</h2>
+              <p className="text-sm leading-relaxed opacity-75 mb-8 max-w-sm text-white text-balance">Ikuti instruksi visual dan pertahankan ritme tubuh Anda hingga sinyal bunyi terdengar.</p>
               
               <div className="flex gap-4">
                 <button onClick={() => setIsActive(!isActive)} className={`w-16 h-16 rounded-full flex items-center justify-center transition-all active:scale-95 ${isActive ? 'bg-orange-500 shadow-orange-500/20' : 'bg-[#E3EF26] text-black shadow-[#E3EF26]/20'} shadow-lg`}>
                   {isActive ? <Square className="w-6 h-6 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
                 </button>
-                <button onClick={() => { setIsActive(false); setSecondsLeft(totalTime); setIsFinished(false); }} className="w-16 h-16 rounded-full flex items-center justify-center bg-white/10 border border-white/20 hover:bg-white/20 active:scale-95 transition-all text-white">
-                   <RefreshCw className="w-6 h-6" />
+                <button onClick={() => { setIsActive(false); setSecondsLeft(totalTime); setIsFinished(false); }} className="liquid-glass w-16 h-16 rounded-full flex items-center justify-center active:scale-95 transition-transform text-white">
+                   <RefreshCw className="w-6 h-6 relative z-10" />
                 </button>
               </div>
             </div>
@@ -151,32 +139,32 @@ const MedicalFocusPage = () => {
 
         {/* METODE SELECTION SECTION */}
         <div className="mb-8">
-          <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-muted-foreground mb-6 px-1">Pilih Teknik Pemulihan</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <h3 className="text-lg font-bold tracking-tight text-foreground mb-4 px-1">Pilih Teknik Pemulihan</h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {recommendations.map((rec, i) => (
               <motion.div 
                 key={rec.id} 
                 initial={{ opacity: 0, y: 20 }} 
                 animate={{ opacity: 1, y: 0 }} 
-                transition={{ delay: i * 0.1 }} 
-                whileHover={{ y: -10 }}
-                className="bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-white/40 dark:border-white/10 rounded-[45px] shadow-sm overflow-hidden group flex flex-col h-full"
+                transition={{ ...ios.smooth, delay: i * 0.07 }} 
+                whileHover={{ y: -6 }}
+                className="liquid-glass-card rounded-[30px] overflow-hidden group flex flex-col h-full"
               >
-                <div className="h-48 overflow-hidden relative">
+                <div className="h-40 overflow-hidden relative">
                   <img src={rec.img} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt={rec.title} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  <div className="absolute bottom-5 left-6 flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-md rounded-full text-[10px] font-bold text-white uppercase tracking-widest border border-white/10">
-                     <rec.icon className="w-3.5 h-3.5 text-[#E3EF26]" /> {rec.duration} MENIT
+                  <div className="liquid-glass absolute bottom-4 left-4 flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white">
+                     <rec.icon className="w-3.5 h-3.5 text-[#E3EF26] relative z-10" /> <span className="relative z-10">{rec.duration} menit</span>
                   </div>
                 </div>
-                <div className="p-8 flex-1 flex flex-col relative z-10">
-                  <h4 className="text-lg font-bold text-foreground mb-3 group-hover:text-[#076653] dark:group-hover:text-[#E3EF26] transition-colors">{rec.title}</h4>
-                  <p className="text-[12px] text-foreground/60 italic leading-relaxed mb-8 flex-1">{rec.desc}</p>
+                <div className="p-5 flex-1 flex flex-col relative z-10">
+                  <h4 className="text-base font-semibold text-foreground mb-2">{rec.title}</h4>
+                  <p className="text-[13px] text-muted-foreground leading-relaxed mb-5 flex-1">{rec.desc}</p>
                   <button 
                     onClick={() => startExercise(rec)}
-                    className="w-full py-4 bg-[#076653] text-white rounded-full text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#0C342C] transition-all shadow-lg shadow-[#076653]/20 active:scale-95"
+                    className="liquid-glass-tint w-full py-3.5 text-white rounded-full text-sm font-semibold active:scale-95 transition-transform"
                   >
-                     Mulai Latihan
+                     <span className="relative z-10">Mulai Latihan</span>
                   </button>
                 </div>
               </motion.div>
@@ -184,10 +172,6 @@ const MedicalFocusPage = () => {
           </div>
         </div>
         
-        <div className="mt-24 mb-10 flex flex-col items-center gap-4 opacity-20 text-foreground relative z-10">
-          <BarChart3 className="w-5 h-5" />
-          <p className="text-[10px] font-bold uppercase tracking-[0.4em]">Resilience Center v2.5</p>
-        </div>
 
       </div>
     </AppLayout>

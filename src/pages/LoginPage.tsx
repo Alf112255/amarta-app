@@ -4,25 +4,28 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import amartaLogo from "@/assets/amarta-logo.png";
 import heroBg from "@/assets/hero-bg.jpg";
+import AmbientBackground from "@/components/AmbientBackground";
+import { ios } from "@/lib/motion";
 
 const LoginPage = () => {
   const { t } = useLanguage();
   const { signInWithGoogle } = useAuth();
 
   return (
-    <div className="min-h-screen flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col relative overflow-hidden isolate">
+      <AmbientBackground />
       <div
         className="absolute inset-0 bg-cover bg-center opacity-20"
         style={{ backgroundImage: `url(${heroBg})` }}
       />
-      <div className="absolute inset-0 gradient-calm opacity-80" />
+      <div className="absolute inset-0 gradient-calm opacity-50" />
 
       <div className="relative z-10 flex-1 flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="w-full max-w-sm text-center space-y-8"
+          transition={ios.smooth}
+          className="liquid-glass-card w-full max-w-sm text-center space-y-8 rounded-[36px] p-8"
         >
           <motion.img
             src={amartaLogo}
