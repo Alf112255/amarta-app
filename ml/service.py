@@ -17,6 +17,7 @@ import io
 import json
 import os
 import secrets
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -36,29 +37,74 @@ QUANTILES = list(range(0, 101, 5))
 
 app = FastAPI(title="AMARTA Voice ML", version="1.0.0")
 
+MODEL_FILES = ["model_clf.json", "model_reg.json", "meta.json", "emotion_clf.json", "emotion_meta.json"]
+
+
+def _download_models() -> None:
+    """
+    Unduh file model dari repo model PRIVAT Hugging Face saat server menyala.
+    Aktif jika HF_MODEL_REPO (mis. "username/amarta-voice-models") dan HF_TOKEN diisi.
+    File yang tidak ada di repo (mis. model DAIC-WOZ belum dilatih) dilewati.
+    """
+    repo, token = os.environ.get("HF_MODEL_REPO"), os.environ.get("HF_TOKEN")
+    if not repo or not token:
+        return
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    for name in MODEL_FILES:
+        dest = MODEL_DIR / name
+        if dest.exists():
+            continue
+        req = urllib.request.Request(
+            f"https://huggingface.co/{repo}/resolve/main/{name}", headers={"Authorization": f"Bearer {token}"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                tmp = dest.with_suffix(dest.suffix + ".part")
+                tmp.write_bytes(resp.read())
+                tmp.replace(dest)  # tulis ke file sementara dulu agar tidak ada file setengah jadi
+            print(f"[model] diunduh: {name}")
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                print(f"[model] gagal mengunduh {name}: HTTP {exc.code}")
+        except Exception as exc:  # jaringan
+            print(f"[model] gagal mengunduh {name}: {exc}")
+
+
+_download_models()
+
 
 def _load():
-    meta_path = MODEL_DIR / "meta.json"
-    if not meta_path.exists():
+    """Model depresi (DAIC-WOZ). Dilewati jika filenya tidak lengkap atau rusak."""
+    paths = [MODEL_DIR / n for n in ("meta.json", "model_clf.json", "model_reg.json")]
+    if not all(p.exists() for p in paths):
         return None, None, None
-    meta = json.loads(meta_path.read_text())
-    clf, reg = xgb.Booster(), xgb.Booster()
-    clf.load_model(MODEL_DIR / "model_clf.json")
-    reg.load_model(MODEL_DIR / "model_reg.json")
-    return meta, clf, reg
+    try:
+        meta = json.loads(paths[0].read_text())
+        clf, reg = xgb.Booster(), xgb.Booster()
+        clf.load_model(paths[1])
+        reg.load_model(paths[2])
+        return meta, clf, reg
+    except Exception as exc:
+        print(f"[model] model depresi gagal dimuat: {exc}")
+        return None, None, None
 
 
 META, CLF, REG = _load()
 
 
 def _load_emotion():
-    meta_path = MODEL_DIR / "emotion_meta.json"
-    if not meta_path.exists():
+    """Model emosi (RAVDESS / CREMA-D). Dilewati jika filenya tidak lengkap atau rusak."""
+    meta_path, clf_path = MODEL_DIR / "emotion_meta.json", MODEL_DIR / "emotion_clf.json"
+    if not (meta_path.exists() and clf_path.exists()):
         return None, None
-    meta = json.loads(meta_path.read_text())
-    clf = xgb.Booster()
-    clf.load_model(MODEL_DIR / "emotion_clf.json")
-    return meta, clf
+    try:
+        meta = json.loads(meta_path.read_text())
+        clf = xgb.Booster()
+        clf.load_model(clf_path)
+        return meta, clf
+    except Exception as exc:
+        print(f"[model] model emosi gagal dimuat: {exc}")
+        return None, None
 
 
 EMO_META, EMO_CLF = _load_emotion()

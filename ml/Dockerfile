@@ -9,13 +9,14 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY features.py service.py ./
-# Folder model/ hasil train.py (tidak ada di git karena lisensi DAIC-WOZ).
-# Salin ke sini sebelum build, atau mount saat runtime lewat MODEL_DIR.
-COPY model/ ./model/
+# Folder model/ (jika ada saat build lokal) ikut tersalin; data/ dan cache/ dikecualikan lewat .dockerignore.
+# Di server (mis. Render), model diunduh otomatis dari repo model privat Hugging Face
+# saat menyala: isi env HF_MODEL_REPO dan HF_TOKEN.
+COPY . .
+RUN mkdir -p model
 
 # Jalankan sebagai pengguna non-root
-RUN useradd -m appuser
+RUN useradd -m appuser && chown -R appuser /app
 USER appuser
 
 EXPOSE 7860
