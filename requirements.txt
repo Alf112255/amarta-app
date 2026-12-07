@@ -1,0 +1,3 @@
+# Dependensi fungsi Python Vercel (api/voice.py). Sengaja minimal agar di bawah batas ukuran Vercel.
+numpy>=2.0,<3
+xgboost-cpu==3.4.1

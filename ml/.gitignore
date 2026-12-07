@@ -1,0 +1,6 @@
+# Dataset DAIC-WOZ & model hasil latihan TIDAK BOLEH masuk git (lisensi DAIC-WOZ melarang redistribusi)
+data/
+cache/
+model/
+__pycache__/
+.venv/

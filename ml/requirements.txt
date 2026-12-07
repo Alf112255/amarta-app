@@ -1,0 +1,10 @@
+opensmile==2.6.0
+xgboost==3.4.1
+scikit-learn==1.9.1
+scipy>=1.13
+pandas>=2.2
+numpy>=2.0
+soundfile>=0.12
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
