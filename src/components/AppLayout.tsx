@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import FloatingHeartButton, { HEART_SIZE, type HeartPosition } from "@/components/FloatingHeartButton";
 import { ios } from "@/lib/motion";
 import AmbientBackground from "@/components/AmbientBackground";
+import LiquidTabBar from "@/components/LiquidTabBar";
 
 const PANEL_W = 360;
 const PANEL_H = 540;
@@ -383,18 +384,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <ConsultationWidget />
       
       <div className="fixed bottom-6 left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu">
-        <nav className="liquid-glass rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            return (
-              <motion.button key={item.id} whileTap={{ scale: 0.9 }} transition={ios.snappy} onClick={() => navigate(item.path)} className={`relative flex flex-col items-center justify-center gap-1 w-[64px] sm:w-[80px] py-2 rounded-[22px] transition-colors ${isActive ? "text-white" : "text-gray-500 dark:text-gray-400"}`}>
-                {isActive && <motion.div layoutId="nav-pill" transition={ios.bouncy} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="absolute inset-0 rounded-[20px] bg-gradient-to-r from-[#076653] to-[#E3EF26] z-0 shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_6px_16px_-4px_rgba(7,102,83,0.5)]" />}
-                <item.icon className="w-5 h-5 z-10" strokeWidth={isActive ? 2.5 : 2} />
-                <span className="text-[8px] font-bold z-10 tracking-tight">{item.label}</span>
-              </motion.button>
-            );
-          })}
-        </nav>
+        <LiquidTabBar items={navItems} />
         <motion.button whileTap={{ scale: 0.85 }} transition={ios.bouncy} aria-label="Menu" onClick={() => setIsSidebarOpen(true)} className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"><Menu className="w-6 h-6 text-foreground relative z-10" /></motion.button>
       </div>
 
