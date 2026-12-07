@@ -5,5 +5,8 @@
       "memory": 1024,
       "includeFiles": ".env"
     }
-  }
+  },
+  "rewrites": [
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
+  ]
 }

@@ -14,7 +14,76 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      voice_history: {
+        Row: {
+          id: string
+          user_id: string
+          created_at: string
+          duration_sec: number | null
+          emotion_label: string | null
+          emotion_confidence: number | null
+          emotion_probs: Json | null
+          acoustic: Json
+          prediction: Json | null
+          mood_label: string | null
+          summary: string | null
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          created_at?: string
+          duration_sec?: number | null
+          emotion_label?: string | null
+          emotion_confidence?: number | null
+          emotion_probs?: Json | null
+          acoustic: Json
+          prediction?: Json | null
+          mood_label?: string | null
+          summary?: string | null
+        }
+        Update: Partial<Database["public"]["Tables"]["voice_history"]["Insert"]>
+        Relationships: []
+      }
+      mood_entries: {
+        Row: {
+          id: string
+          user_id: string
+          entry_date: string
+          mood: number
+          note: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          entry_date?: string
+          mood: number
+          note?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: Partial<Database["public"]["Tables"]["mood_entries"]["Insert"]>
+        Relationships: []
+      }
+      chat_messages: {
+        Row: {
+          id: string
+          user_id: string
+          role: "user" | "assistant"
+          content: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string
+          role: "user" | "assistant"
+          content: string
+          created_at?: string
+        }
+        Update: Partial<Database["public"]["Tables"]["chat_messages"]["Insert"]>
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -8,6 +8,8 @@ import {
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { blobToWav } from "@/lib/audio";
+import { saveVoiceAnalysis } from "@/lib/history";
+import { useQueryClient } from "@tanstack/react-query";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
 import { ios } from "@/lib/motion";
@@ -81,6 +83,8 @@ const VoiceAnalysisPage = () => {
 
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saved" | "failed" | "off">("idle");
+  const queryClient = useQueryClient();
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -290,6 +294,12 @@ const VoiceAnalysisPage = () => {
       if (!data) throw new Error("Hasil analisis kosong.");
       setResult(data);
       setStatus("completed");
+      // Simpan ke riwayat (tidak menghalangi tampilan hasil)
+      setSaveState("idle");
+      saveVoiceAnalysis(data).then((r) => {
+        setSaveState(r.ok ? "saved" : r.missingTables ? "off" : "failed");
+        if (r.ok) queryClient.invalidateQueries({ queryKey: ["voice-history"] });
+      });
       setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
     } catch (e) {
       console.error("Analisis suara gagal:", e);
@@ -624,7 +634,15 @@ const VoiceAnalysisPage = () => {
               className="mt-8 space-y-4 scroll-mt-6"
             >
               <div className="flex items-center justify-between px-1">
-                <h3 className="text-lg font-bold tracking-tight text-foreground">Hasil Analisis</h3>
+                <div>
+                  <h3 className="text-lg font-bold tracking-tight text-foreground">Hasil Analisis</h3>
+                  {saveState === "saved" && (
+                    <button onClick={() => navigate("/resilience")} className="text-[11px] font-semibold text-[#076653] dark:text-[#E3EF26]">
+                      ✓ Tersimpan ke riwayat · Lihat tren →
+                    </button>
+                  )}
+                  {saveState === "failed" && <p className="text-[11px] text-red-500">Gagal menyimpan ke riwayat.</p>}
+                </div>
                 {result.interpretation?.mood_label && (
                   <span className="liquid-glass rounded-full px-3 py-1 text-xs font-semibold text-[#076653] dark:text-[#E3EF26]">
                     <span className="relative z-10">{result.interpretation.mood_label}</span>

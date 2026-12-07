@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion"; // Tambahkan AnimatePresence
+import { motion } from "framer-motion";
 import { Mic, MessageCircle, BarChart3, AlertTriangle, Heart, Sun, Moon } from "lucide-react"; // Tambahkan Moon
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
 import AppLayout from "@/components/AppLayout";
+import MoodCheckIn from "@/components/MoodCheckIn";
 import { ios } from "@/lib/motion";
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
@@ -13,7 +13,6 @@ const DashboardPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const firstName = user?.user_metadata?.full_name?.split(" ")[0] || "Friend";
 
   const completionValue = 75; 
@@ -22,13 +21,6 @@ const DashboardPage = () => {
     { name: 'Remaining', value: 100 - completionValue },
   ];
 
-  const moods = [
-    { emoji: "😊", label: "Senang" },
-    { emoji: "😐", label: "Biasa" },
-    { emoji: "😔", label: "Sedih" },
-    { emoji: "😰", label: "Cemas" },
-    { emoji: "😡", label: "Marah" },
-  ];
 
   const cards = [
     {
@@ -125,49 +117,8 @@ const DashboardPage = () => {
           </div>
         </div>
 
-        {/* --- MOOD TRACKER HORIZONTAL --- */}
-        <div className="liquid-glass-card p-5 rounded-[30px]">
-          <div className="flex items-center justify-between mb-4 px-1 text-left">
-            <p className="text-[15px] font-semibold text-foreground">Apa perasaanmu?</p>
-            <AnimatePresence mode="wait">
-              {selectedMood !== null && (
-                <motion.span 
-                  key={selectedMood}
-                  initial={{ opacity: 0, y: 6, scale: 0.9 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -6, scale: 0.9 }}
-                  transition={ios.snappy}
-                  className="text-[11px] font-semibold text-[#076653] dark:text-[#E3EF26] bg-[#076653]/10 dark:bg-white/10 px-3 py-1 rounded-full"
-                >
-                  {moods[selectedMood].label}
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </div>
-          <div className="flex items-center justify-around gap-1">
-            {moods.map((m, i) => (
-              <motion.button
-                key={i}
-                whileTap={{ scale: 0.88 }}
-                transition={ios.snappy}
-                onClick={() => setSelectedMood(i)}
-                aria-label={m.label}
-                className="relative flex-1 flex flex-col items-center justify-center py-3 rounded-[20px]"
-              >
-                {selectedMood === i && (
-                  <motion.div layoutId="mood-pill" transition={ios.bouncy} className="liquid-glass absolute inset-0 rounded-[20px]" />
-                )}
-                <motion.span
-                  animate={{ scale: selectedMood === i ? 1.15 : 1 }}
-                  transition={ios.bouncy}
-                  className="text-3xl z-10 relative"
-                >
-                  {m.emoji}
-                </motion.span>
-              </motion.button>
-            ))}
-          </div>
-        </div>
+        {/* --- MOOD HARIAN (tersimpan ke Supabase) --- */}
+        <MoodCheckIn />
 
         {/* Menu Grid */}
         <div className="grid grid-cols-2 gap-3">

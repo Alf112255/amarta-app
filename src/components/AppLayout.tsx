@@ -354,7 +354,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
     const { error } = await supabase.auth.signOut();
     if (!error) {
       setIsSidebarOpen(false);
-      navigate("/auth");
+      navigate("/login", { replace: true });
     }
   };
 
