@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Star, CalendarCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import PageHeader from "@/components/PageHeader";
+import { ios } from "@/lib/motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 const ConsultationPage = () => {
@@ -60,25 +62,18 @@ const ConsultationPage = () => {
 
   return (
     <AppLayout>
-      <div className="flex flex-col min-h-[calc(100vh-6rem)] pt-6 pb-32">
-        
-        <div className="px-2 mb-6">
-          <h2 className="text-[11px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-2 font-sans">
-            Tenaga Ahli Tersedia
-          </h2>
-        </div>
+      <div className="max-w-2xl mx-auto w-full flex flex-col px-4 pb-16">
+        <PageHeader title="Konsultasi" subtitle="Tenaga ahli yang siap mendampingimu" />
 
-        <div className="space-y-4 px-2">
+        <div className="space-y-3">
           {experts.map((expert, index) => (
             <motion.div
               key={expert.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1, type: "spring", stiffness: 300, damping: 25 }}
-              className={`p-4 rounded-[28px] border shadow-sm flex items-center justify-between transition-colors ${
-                expert.isBooked 
-                  ? "bg-[#076653]/5 border-[#076653]/20 dark:bg-white/5 dark:border-white/10" 
-                  : "bg-white dark:bg-black/20 border-border/50"
+              transition={{ ...ios.smooth, delay: index * 0.07 }}
+              className={`liquid-glass-card p-4 rounded-[28px] flex items-center justify-between ${
+                expert.isBooked ? "ring-1 ring-[#076653]/30 dark:ring-[#E3EF26]/25" : ""
               }`}
             >
               
@@ -95,10 +90,10 @@ const ConsultationPage = () => {
                 </div>
                 
                 <div className="flex flex-col min-w-0">
-                  <h3 className="font-bold text-sm sm:text-base italic truncate text-foreground tracking-tight">
+                  <h3 className="font-semibold text-[15px] sm:text-base truncate text-foreground tracking-tight">
                     {expert.name}
                   </h3>
-                  <p className="text-[9px] sm:text-[10px] text-muted-foreground font-bold uppercase tracking-wider truncate mt-0.5">
+                  <p className="text-[10px] sm:text-[11px] text-muted-foreground font-semibold uppercase tracking-wider truncate mt-0.5">
                     {expert.role}
                   </p>
                   <div className="flex items-center gap-1 mt-1.5">
@@ -111,7 +106,7 @@ const ConsultationPage = () => {
               {expert.isBooked ? (
                 <button
                   disabled
-                  className="shrink-0 px-4 sm:px-5 py-2.5 sm:py-3 rounded-[18px] text-[10px] font-bold shadow-sm font-sans bg-[#076653]/10 text-[#076653] dark:bg-white/10 dark:text-white/70 border border-[#076653]/20 dark:border-white/10 cursor-default"
+                  className="shrink-0 px-4 py-2.5 rounded-full text-[11px] font-semibold font-sans bg-[#076653]/10 text-[#076653] dark:bg-white/10 dark:text-white/70 cursor-default"
                 >
                   Telah Dibooking
                 </button>
@@ -123,13 +118,13 @@ const ConsultationPage = () => {
                     e.stopPropagation();
                     navigate('/booking'); 
                   }} 
-                  className={`shrink-0 px-4 sm:px-5 py-2.5 sm:py-3 rounded-[18px] text-[11px] font-bold transition-transform active:scale-95 shadow-sm font-sans ${
+                  className={`shrink-0 px-4 py-2.5 rounded-full text-[11px] font-semibold transition-transform active:scale-95 font-sans ${
                     expert.available
-                      ? "bg-gradient-to-r from-[#076653] to-[#E3EF26] text-white hover:shadow-md hover:shadow-[#076653]/20"
-                      : "bg-gray-400/80 dark:bg-gray-700 text-white cursor-not-allowed"
+                      ? "liquid-glass-tint text-white"
+                      : "bg-foreground/10 text-muted-foreground cursor-not-allowed"
                   }`}
                 >
-                  {expert.available ? "Booking Sesi" : "Penuh"}
+                  <span className="relative z-10">{expert.available ? "Booking Sesi" : "Penuh"}</span>
                 </button>
               )}
 
@@ -141,13 +136,13 @@ const ConsultationPage = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="mt-8 px-2"
+          className="mt-6"
         >
-          <div className="p-5 bg-muted/40 dark:bg-white/5 rounded-[28px] border border-border/50 flex gap-4 items-start">
-            <div className="p-3 bg-white dark:bg-black/40 rounded-2xl shadow-sm shrink-0">
-              <CalendarCheck className="w-5 h-5 text-muted-foreground" />
+          <div className="liquid-glass-card p-5 rounded-[28px] flex gap-4 items-start">
+            <div className="liquid-glass p-3 rounded-2xl shrink-0">
+              <CalendarCheck className="w-5 h-5 text-[#076653] dark:text-[#E3EF26] relative z-10" />
             </div>
-            <p className="text-[11px] leading-relaxed text-muted-foreground font-sans mt-0.5">
+            <p className="text-xs leading-relaxed text-muted-foreground font-sans mt-0.5">
               Sesi konsultasi AMARTA dirancang untuk privasi penuh. Semua data percakapan dienkripsi ujung-ke-ujung dan ditangani langsung oleh tenaga ahli bersertifikat.
             </p>
           </div>

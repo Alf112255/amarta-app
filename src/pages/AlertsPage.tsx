@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle, Info } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import AppLayout from "@/components/AppLayout";
+import PageHeader from "@/components/PageHeader";
+import { ios } from "@/lib/motion";
 
 const AlertsPage = () => {
   const { t } = useLanguage();
@@ -18,19 +20,18 @@ const AlertsPage = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("alert.title")}</h1>
-        </div>
+      <div className="max-w-2xl mx-auto space-y-4 px-4">
+        <PageHeader title={t("alert.title")} subtitle="Sinyal dini dari pola suaramu" />
 
         {/* Status */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bento-card text-center py-8 border-primary/20"
+          transition={ios.smooth}
+          className="liquid-glass-card rounded-[28px] text-center py-10 px-6"
         >
-          <CheckCircle className="w-12 h-12 text-primary mx-auto" />
-          <p className="text-foreground font-semibold mt-3">{t("alert.none")}</p>
+          <div className="liquid-glass-tint w-16 h-16 rounded-full mx-auto flex items-center justify-center"><CheckCircle className="w-8 h-8 text-white relative z-10" /></div>
+          <p className="text-foreground font-semibold mt-4">{t("alert.none")}</p>
         </motion.div>
 
         {/* Alert list */}
@@ -40,8 +41,8 @@ const AlertsPage = () => {
               key={i}
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className="bento-card flex gap-3"
+              transition={{ ...ios.smooth, delay: i * 0.08 }}
+              className="liquid-glass-card rounded-[24px] p-5 flex gap-3"
             >
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <alert.icon className="w-4 h-4 text-primary" />

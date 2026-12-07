@@ -3,6 +3,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import amartaLogo from "@/assets/amarta-logo.png";
+import AmbientBackground from "@/components/AmbientBackground";
+import { ios } from "@/lib/motion";
 
 const LanguageSelectPage = () => {
   const { setLanguage, t } = useLanguage();
@@ -14,12 +16,13 @@ const LanguageSelectPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-screen flex items-center justify-center p-4 relative isolate">
+      <AmbientBackground />
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: "easeOut" }}
-        className="w-full max-w-sm text-center space-y-8"
+        transition={ios.smooth}
+        className="liquid-glass-card w-full max-w-sm text-center space-y-8 rounded-[36px] p-8"
       >
         <motion.img
           src={amartaLogo}
@@ -27,7 +30,7 @@ const LanguageSelectPage = () => {
           className="w-20 h-20 mx-auto"
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+          transition={{ ...ios.bouncy, delay: 0.15 }}
         />
         <div>
           <h1 className="text-3xl font-bold text-foreground">AMARTA</h1>
@@ -40,7 +43,7 @@ const LanguageSelectPage = () => {
             <Button
               variant="outline"
               size="lg"
-              className="w-full justify-between"
+              className="liquid-glass w-full justify-between rounded-full border-0 bg-transparent hover:bg-white/20"
               onClick={() => handleSelect("id")}
             >
               <span className="text-2xl">🇮🇩</span>
@@ -51,7 +54,7 @@ const LanguageSelectPage = () => {
             <Button
               variant="outline"
               size="lg"
-              className="w-full justify-between"
+              className="liquid-glass w-full justify-between rounded-full border-0 bg-transparent hover:bg-white/20"
               onClick={() => handleSelect("en")}
             >
               <span className="text-2xl">🇬🇧</span>

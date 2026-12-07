@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
-  ArrowLeft, Mic2, HeartPulse, Brain, Zap, 
-  Activity, Calendar, TrendingUp, BarChart3, ChevronRight 
+  Mic2, HeartPulse, Brain, Zap, 
+  Activity, Calendar, TrendingUp, ChevronRight 
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import PageHeader from "@/components/PageHeader";
+import { ios } from "@/lib/motion";
 
 const CircularProgress = ({ score }: { score: number }) => {
   const [liveScore, setLiveScore] = useState(score);
@@ -74,17 +76,18 @@ const CircularProgress = ({ score }: { score: number }) => {
 
 const ResilienceCard = ({ title, icon: Icon, children, color, isLive }: any) => (
   <motion.div 
-    initial={{ opacity: 0, y: 15 }}
+    initial={{ opacity: 0, y: 16 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true }}
-    className="p-5 sm:p-6 bg-white/60 dark:bg-white/5 backdrop-blur-xl border border-white/40 dark:border-white/10 rounded-[35px] shadow-sm relative overflow-hidden"
+    transition={ios.smooth}
+    className="liquid-glass-card p-5 sm:p-6 rounded-[28px] overflow-hidden"
   >
     <div className="flex items-center justify-between mb-5 relative z-10">
       <div className="flex items-center gap-3">
-        <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center text-white shadow-md`}>
+        <div className={`w-9 h-9 rounded-xl ${color} flex items-center justify-center text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]`}>
           <Icon className="w-4 h-4" />
         </div>
-        <h3 className="font-bold text-[10px] sm:text-xs tracking-tight font-sans italic uppercase opacity-80 text-foreground">{title}</h3>
+        <h3 className="font-semibold text-sm tracking-tight font-sans text-foreground">{title}</h3>
       </div>
       {isLive && (
         <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-500/10 border border-red-500/20">
@@ -103,31 +106,20 @@ const ResiliencePage = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-6xl mx-auto w-full flex flex-col min-h-screen pt-8 pb-40 px-5 sm:px-12 overflow-x-hidden">
-        
-        <div className="flex items-center gap-4 mb-8 sm:mb-12">
-          <button 
-            onClick={() => navigate(-1)} 
-            className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white/50 dark:bg-white/5 backdrop-blur-md border border-white/30 flex items-center justify-center text-foreground active:scale-90 transition-transform shadow-sm"
-          >
-            <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6" />
-          </button>
-          <div>
-            <h1 className="text-xl sm:text-3xl font-bold tracking-tight italic font-sans text-foreground">Dasbor Ketahanan</h1>
-            <p className="text-[9px] sm:text-xs font-bold text-muted-foreground uppercase tracking-[0.2em] mt-0.5">Status Psikologis Alifi</p>
-          </div>
-        </div>
+      <div className="max-w-5xl mx-auto w-full flex flex-col pb-16 px-4 sm:px-8 overflow-x-hidden">
+        <PageHeader title="Dasbor Ketahanan" subtitle="Status psikologismu hari ini" />
 
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mb-8 sm:mb-12 p-8 sm:p-12 bg-gradient-to-br from-[#076653] to-[#0C342C] rounded-[45px] text-white relative overflow-hidden shadow-2xl shadow-[#076653]/30"
+          transition={ios.smooth}
+          className="mb-6 p-8 sm:p-12 bg-gradient-to-br from-[#076653] to-[#0C342C] rounded-[36px] text-white relative overflow-hidden shadow-[0_24px_48px_-20px_rgba(7,102,83,0.6)] ring-1 ring-white/10"
         >
           <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-10">
             <div className="flex flex-col items-center md:items-start text-center md:text-left flex-1">
-              <div className="px-4 py-1.5 bg-white/15 backdrop-blur-md border border-white/20 rounded-full text-[9px] sm:text-[10px] font-bold tracking-widest uppercase mb-6 sm:mb-8 text-white">Kondisi Stabil</div>
-              <h2 className="text-2xl sm:text-4xl font-bold mb-3 italic tracking-tight text-white">Performa Mental Optimal</h2>
-              <p className="text-[11px] sm:text-sm leading-relaxed opacity-70 italic max-w-sm mb-6 text-white">
+              <div className="liquid-glass px-4 py-1.5 rounded-full text-[11px] font-semibold mb-6 text-white"><span className="relative z-10">Kondisi Stabil</span></div>
+              <h2 className="text-2xl sm:text-4xl font-bold mb-3 tracking-tight text-white">Performa Mental Optimal</h2>
+              <p className="text-sm leading-relaxed opacity-75 max-w-sm mb-6 text-white">
                 Integrasi algoritma AMARTA terus memantau kestabilan emosi kamu berdasarkan parameter vokal terakhir yang terekam.
               </p>
               <div className="h-1.5 w-full max-w-[200px] bg-white/10 rounded-full overflow-hidden">
@@ -147,9 +139,9 @@ const ResiliencePage = () => {
           <div className="absolute top-[-30%] right-[-10%] w-64 h-64 sm:w-96 sm:h-96 bg-[#E3EF26]/10 blur-[80px] sm:blur-[120px] rounded-full" />
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
           
-          <div className="space-y-6 sm:space-y-8">
+          <div className="space-y-4 sm:space-y-6">
             <ResilienceCard title="Tren Mingguan" icon={TrendingUp} color="bg-[#E3EF26] text-black">
               <div className="flex items-end justify-between h-24 sm:h-32 gap-2 px-1 mt-2">
                 {[40, 55, 45, 70, 65, 84, 80].map((height, i) => (
@@ -157,7 +149,7 @@ const ResiliencePage = () => {
                     <motion.div 
                       initial={{ height: 0 }}
                       animate={{ height: `${height}%` }}
-                      transition={{ delay: i * 0.1, duration: 0.8 }}
+                      transition={{ ...ios.bouncy, delay: i * 0.06 }}
                       className={`w-full rounded-t-xl shadow-sm ${i === 5 ? 'bg-[#076653]' : 'bg-[#076653]/20'}`}
                     />
                     <span className="text-[8px] font-bold text-muted-foreground uppercase">{['S', 'S', 'R', 'K', 'J', 'S', 'M'][i]}</span>
@@ -169,11 +161,11 @@ const ResiliencePage = () => {
             <ResilienceCard title="Monitoring Vokal AI" icon={Mic2} color="bg-[#076653]" isLive={true}>
               <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-white/40 dark:bg-white/5 rounded-3xl border border-white/30 text-center">
+                  <div className="p-4 liquid-glass rounded-3xl text-center">
                     <p className="text-[8px] sm:text-[10px] font-bold text-muted-foreground uppercase mb-1">Stabilitas</p>
                     <p className="text-sm sm:text-lg font-bold italic text-[#076653] dark:text-[#E3EF26]">88%</p>
                   </div>
-                  <div className="p-4 bg-white/40 dark:bg-white/5 rounded-3xl border border-white/30 text-center">
+                  <div className="p-4 liquid-glass rounded-3xl text-center">
                     <p className="text-[8px] sm:text-[10px] font-bold text-muted-foreground uppercase mb-1">Stress</p>
                     <p className="text-sm sm:text-lg font-bold italic text-[#076653] dark:text-[#E3EF26]">LOW</p>
                   </div>
@@ -188,10 +180,10 @@ const ResiliencePage = () => {
             </ResilienceCard>
           </div>
 
-          <div className="space-y-6 sm:space-y-8">
+          <div className="space-y-4 sm:space-y-6">
             <ResilienceCard title="Wawasan dr. Sarah" icon={HeartPulse} color="bg-[#cc5833]">
               <div className="space-y-5">
-                <div className="flex items-center justify-between p-3 bg-white/40 dark:bg-white/5 rounded-2xl border border-white/30">
+                <div className="flex items-center justify-between p-3 liquid-glass rounded-2xl">
                   <div className="flex items-center gap-3">
                     <img src="https://i.pravatar.cc/100?u=sarah" className="w-10 h-10 rounded-2xl border border-white/40 shadow-sm" alt="Sarah" />
                     <div className="min-w-0">
@@ -213,7 +205,7 @@ const ResiliencePage = () => {
               <div className="space-y-3">
                 <div 
                   onClick={() => navigate("/medical-focus")} 
-                  className="flex items-center justify-between p-4 bg-white/40 dark:bg-white/5 rounded-2xl border border-white/30 hover:bg-white/60 transition-all cursor-pointer group text-foreground shadow-inner"
+                  className="flex items-center justify-between p-4 liquid-glass rounded-2xl active:scale-[0.98] transition-transform cursor-pointer group text-foreground"
                 >
                   <div className="flex items-center gap-3">
                     <Zap className="w-4 h-4 text-blue-500 fill-current" />
@@ -227,10 +219,6 @@ const ResiliencePage = () => {
 
         </div>
 
-        <div className="mt-16 sm:mt-24 flex flex-col items-center gap-2 opacity-25 text-foreground">
-          <BarChart3 className="w-4 h-4" />
-          <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.3em]">AMARTA Resilience Page</p>
-        </div>
 
       </div>
     </AppLayout>
