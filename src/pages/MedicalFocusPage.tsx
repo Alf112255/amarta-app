@@ -119,7 +119,7 @@ const MedicalFocusPage = () => {
                     <Clock className="w-3 h-3" /> {minutesLabel(ex)}
                   </span>
                   <span className="text-[10px] text-muted-foreground">·</span>
-                  <span className="text-[10px] font-semibold" style={{ color: ex.theme.from }}>{ex.benefits[0]}</span>
+                  <span className="text-[10px] font-semibold text-[#7448B5] dark:text-[#C9A8FF]">{ex.benefits[0]}</span>
                 </div>
               </div>
             </motion.button>

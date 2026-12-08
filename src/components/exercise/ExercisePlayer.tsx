@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, ChevronRight, Pause, Play, RotateCcw, X } from "lucide-react";
-import ExerciseCover, { BodyShape } from "@/components/exercise/ExerciseCover";
+import { BellRing, ChevronRight, Pause, Play, RefreshCw, Square, X } from "lucide-react";
+import nightSky from "@/assets/exercise/night-sky.jpg";
+import ExerciseCover, { BodyFigure } from "@/components/exercise/ExerciseCover";
 import { ios } from "@/lib/motion";
 import { breathKey, dateKey } from "@/lib/insights";
 import { addLog, positionAt, stepStart, totalSeconds, type Exercise } from "@/lib/exercises";
@@ -39,8 +40,47 @@ const chime = () => {
 };
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const LIME = "#E3EF26";
+const glass = "liquid-glass [--lg-bg:rgba(255,255,255,0.12)] [--lg-bg-2:rgba(255,255,255,0.04)]";
 
 type Stage = "intro" | "running" | "done";
+
+/** Timer cincin seperti desain Medical Focus semula */
+const RingTimer = ({ remaining, total, finished, active }: { remaining: number; total: number; finished: boolean; active: boolean }) => {
+  const r = 90;
+  const c = 2 * Math.PI * r;
+  const pct = total ? remaining / total : 0;
+  return (
+    <div className="relative flex items-center justify-center shrink-0">
+      <svg viewBox="0 0 220 220" className="w-52 h-52 sm:w-60 sm:h-60 -rotate-90 drop-shadow-[0_0_20px_rgba(227,239,38,0.25)]">
+        <circle cx="110" cy="110" r={r} fill="transparent" stroke="currentColor" strokeWidth="6" className="text-white/10" />
+        <motion.circle
+          cx="110" cy="110" r={r} fill="transparent" stroke={LIME} strokeWidth={10} strokeLinecap="round"
+          strokeDasharray={c}
+          initial={false}
+          animate={{ strokeDashoffset: (1 - pct) * c }}
+          transition={{ duration: 1, ease: "linear" }}
+        />
+      </svg>
+      <div className="absolute flex flex-col items-center">
+        <AnimatePresence mode="wait">
+          {finished ? (
+            <motion.div key="fin" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={ios.bouncy} className="flex flex-col items-center" style={{ color: LIME }}>
+              <BellRing className="w-10 h-10 mb-2 animate-bounce" />
+              <span className="text-xs font-bold uppercase tracking-widest">Selesai</span>
+            </motion.div>
+          ) : (
+            <motion.span key="time" className="text-5xl sm:text-6xl font-black tracking-tighter text-white leading-none tabular-nums">
+              {fmt(Math.ceil(remaining))}
+            </motion.span>
+          )}
+        </AnimatePresence>
+        {!finished && <span className="text-[10px] opacity-40 uppercase tracking-[0.3em] font-bold mt-3 text-white">Sisa waktu</span>}
+      </div>
+      {active && <div className="absolute inset-0 bg-[#E3EF26]/5 blur-[60px] rounded-full animate-pulse pointer-events-none" />}
+    </div>
+  );
+};
 
 const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) => {
   const total = totalSeconds(exercise);
@@ -53,7 +93,6 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
   const lastIndex = useRef(-1);
 
   const pos = positionAt(exercise, Math.min(elapsed, total - 0.001));
-  const { theme } = exercise;
 
   // Kunci scroll halaman di belakang selama pemutar terbuka
   useEffect(() => {
@@ -114,10 +153,11 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
     setRunning(true);
     tone(440, 0.3, 0, 0.04); // membuka audio pada ketukan pengguna (wajib di iOS)
   };
-  const jumpTo = (secs: number) => {
-    base.current = secs;
+  const restart = () => {
+    base.current = 0;
     startedAt.current = performance.now();
-    setElapsed(secs);
+    lastIndex.current = -1;
+    setElapsed(0);
   };
   const nextStep = () => {
     if (exercise.kind === "breath") return;
@@ -125,8 +165,15 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
       base.current = total;
       setElapsed(total);
       finish();
-    } else jumpTo(stepStart(exercise, pos.index + 1));
+    } else {
+      base.current = stepStart(exercise, pos.index + 1);
+      startedAt.current = performance.now();
+      setElapsed(base.current);
+    }
   };
+
+  const steps = exercise.kind === "breath" ? [] : exercise.steps;
+  const step = steps[pos.index];
 
   return (
     <motion.div
@@ -136,178 +183,139 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 60 }}
       transition={ios.sheet}
-      className="fixed inset-0 z-[10002] flex flex-col text-white overflow-hidden"
-      style={{ background: `linear-gradient(160deg, ${theme.from}, ${theme.to})` }}
+      className="fixed inset-0 z-[10002] flex flex-col text-white overflow-hidden bg-[#1E1240]"
     >
-      <div className="absolute -top-32 -right-24 w-96 h-96 rounded-full opacity-25 pointer-events-none" style={{ background: `radial-gradient(circle, ${theme.accent}, transparent 65%)` }} />
+      {/* Latar: ilustrasi langit malam */}
+      <img src={nightSky} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#140A2D]/40 via-[#140A2D]/55 to-[#140A2D]/85" />
 
       {/* Bilah atas */}
       <div className="relative z-10 flex items-center justify-between px-5 pt-12 pb-2">
-        <motion.button whileTap={{ scale: 0.86 }} transition={ios.snappy} onClick={onClose} aria-label="Tutup" className="liquid-glass w-11 h-11 rounded-full flex items-center justify-center [--lg-bg:rgba(255,255,255,0.12)] [--lg-bg-2:rgba(255,255,255,0.04)]">
+        <motion.button whileTap={{ scale: 0.86 }} transition={ios.snappy} onClick={onClose} aria-label="Tutup" className={`${glass} w-11 h-11 rounded-full flex items-center justify-center`}>
           <X className="w-5 h-5 relative z-10" />
         </motion.button>
         <div className="text-center">
           <p className="text-sm font-semibold">{exercise.title}</p>
           <p className="text-[11px] opacity-70">{exercise.short}</p>
         </div>
-        <span className="w-11 text-right text-xs font-semibold tabular-nums opacity-80">{stage === "running" ? fmt(total - elapsed) : ""}</span>
+        <span className="w-11" />
       </div>
 
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 min-h-0">
-        <AnimatePresence mode="wait">
-          {stage === "intro" && (
-            <motion.div key="intro" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={ios.smooth} className="w-full max-w-sm text-center">
-              <div className="rounded-[30px] overflow-hidden aspect-[16/10] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/20">
-                <ExerciseCover exercise={exercise} />
-              </div>
-              <h2 className="text-2xl font-bold tracking-tight mt-7">{exercise.title}</h2>
-              <p className="text-sm opacity-80 mt-2 leading-relaxed">{exercise.desc}</p>
-              <p className="text-xs opacity-70 mt-4 leading-relaxed liquid-glass rounded-2xl px-4 py-3 [--lg-bg:rgba(255,255,255,0.1)] [--lg-bg-2:rgba(255,255,255,0.03)]">
-                <span className="relative z-10">💡 {exercise.intro}</span>
-              </p>
-            </motion.div>
-          )}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 min-h-0 overflow-y-auto">
+        {stage === "intro" ? (
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={ios.smooth} className="w-full max-w-sm text-center">
+            <div className="rounded-[30px] overflow-hidden aspect-[16/11] shadow-[0_24px_50px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/20">
+              <ExerciseCover exercise={exercise} />
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight mt-7">{exercise.title}</h2>
+            <p className="text-sm opacity-80 mt-2 leading-relaxed">{exercise.desc}</p>
+            <p className={`${glass} text-xs mt-4 leading-relaxed rounded-2xl px-4 py-3`}>
+              <span className="relative z-10 opacity-85">💡 {exercise.intro}</span>
+            </p>
+          </motion.div>
+        ) : (
+          <div className="w-full max-w-sm flex flex-col items-center">
+            {/* Status */}
+            <div className={`${glass} px-4 py-1.5 rounded-full text-[10px] font-bold tracking-widest uppercase mb-6 flex items-center gap-2`}>
+              <span className={`relative z-10 w-2 h-2 rounded-full ${running ? "animate-pulse" : ""}`} style={{ background: running ? LIME : "rgba(255,255,255,0.3)" }} />
+              <span className="relative z-10">{stage === "done" ? "Latihan selesai" : running ? "Latihan sedang berjalan" : "Dijeda"}</span>
+            </div>
 
-          {stage === "running" && exercise.kind === "breath" && (
-            <motion.div key="breath" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center w-full">
-              <div className="relative w-72 h-72 flex items-center justify-center">
-                {[1.12, 1.26].map((s, i) => (
-                  <motion.div
-                    key={i}
-                    className="absolute inset-6 rounded-full border border-white/20"
-                    animate={{ scale: exercise.pattern[pos.index].scale * s, opacity: running ? 0.9 - i * 0.35 : 0.3 }}
-                    transition={{ duration: exercise.pattern[pos.index].secs, ease: "easeInOut" }}
-                  />
-                ))}
-                <motion.div
-                  className="absolute inset-6 rounded-full"
-                  style={{ background: `radial-gradient(circle at 35% 30%, ${theme.accent}, ${theme.accent}55 55%, transparent 75%)` }}
-                  animate={{ scale: running ? exercise.pattern[pos.index].scale : 0.75 }}
-                  transition={{ duration: exercise.pattern[pos.index].secs, ease: "easeInOut" }}
-                />
-                <div className="relative text-center">
-                  <AnimatePresence mode="wait">
-                    <motion.p key={`${pos.cycle}-${pos.index}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={ios.snappy} className="text-2xl font-bold drop-shadow">
-                      {running ? exercise.pattern[pos.index].label : "Dijeda"}
-                    </motion.p>
-                  </AnimatePresence>
-                  <p className="text-5xl font-bold tabular-nums mt-1 drop-shadow">{pos.remainingInStep}</p>
-                  <p className="text-xs opacity-80 mt-1">{exercise.pattern[pos.index].cue}</p>
-                </div>
-              </div>
-              <div className="flex gap-2 mt-6">
-                {exercise.pattern.map((p, i) => (
-                  <span key={i} className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors ${i === pos.index ? "text-[#0C342C]" : "bg-white/10 text-white/70"}`} style={i === pos.index ? { background: theme.accent } : undefined}>
-                    {p.label.split(" ")[0]} {p.secs}
-                  </span>
-                ))}
-              </div>
-              <p className="text-xs opacity-70 mt-3">Putaran {pos.cycle + 1} dari {exercise.cycles}</p>
-            </motion.div>
-          )}
+            <RingTimer remaining={total - elapsed} total={total} finished={stage === "done"} active={running} />
 
-          {stage === "running" && exercise.kind !== "breath" && (
-            <motion.div key={`step-${pos.index}`} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={ios.smooth} className="w-full max-w-sm flex flex-col items-center text-center">
-              {exercise.kind === "steps" ? (
-                <div className="w-40 h-40 rounded-full flex items-center justify-center text-7xl font-black text-[#7A3412] shadow-[0_20px_50px_-15px_rgba(0,0,0,0.5)]" style={{ background: `radial-gradient(circle at 35% 30%, #fff, ${theme.accent})` }}>
-                  {exercise.steps[pos.index].big}
-                </div>
-              ) : (
-                <BodyScanFigure region={exercise.steps[pos.index].region ?? [0, 1]} accent={theme.accent} />
-              )}
-              <p className="text-[11px] font-semibold uppercase tracking-widest opacity-70 mt-6">Langkah {pos.index + 1} dari {exercise.steps.length}</p>
-              <h2 className="text-2xl font-bold tracking-tight mt-1">{exercise.steps[pos.index].title}</h2>
-              <p className="text-sm opacity-85 mt-2 leading-relaxed">{exercise.steps[pos.index].desc}</p>
-              <div className="flex gap-1.5 mt-5">
-                {exercise.steps.map((_, i) => (
-                  <span key={i} className="h-1.5 rounded-full transition-all duration-500" style={{ width: i === pos.index ? 22 : 8, background: i <= pos.index ? theme.accent : "rgba(255,255,255,0.25)" }} />
-                ))}
+            {/* Panduan */}
+            <div className={`${glass} w-full rounded-[26px] p-5 mt-7 text-center`}>
+              <div className="relative z-10">
+                {stage === "done" ? (
+                  <>
+                    <p className="text-lg font-bold">Terima kasih sudah merawat dirimu</p>
+                    <p className="text-sm opacity-80 mt-1.5 leading-relaxed">
+                      Kamu meluangkan {doneSecs < 60 ? "waktu sejenak" : `${Math.round(doneSecs / 60)} menit`} untuk dirimu sendiri. Rasakan tubuhmu sekarang 🌿
+                    </p>
+                    <p className="text-xs mt-3" style={{ color: LIME }}>✓ Tercatat di ritual hari ini</p>
+                  </>
+                ) : exercise.kind === "breath" ? (
+                  <>
+                    <AnimatePresence mode="wait">
+                      <motion.p key={`${pos.cycle}-${pos.index}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={ios.snappy} className="text-2xl font-black tracking-tight">
+                        {exercise.pattern[pos.index].label} <span style={{ color: LIME }}>{pos.remainingInStep}</span>
+                      </motion.p>
+                    </AnimatePresence>
+                    <p className="text-sm opacity-75 mt-1">{exercise.pattern[pos.index].cue}</p>
+                    <div className="flex justify-center gap-1.5 mt-4">
+                      {exercise.pattern.map((p, i) => (
+                        <span
+                          key={i}
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${i === pos.index ? "text-[#1E1240]" : "bg-white/10 text-white/70"}`}
+                          style={i === pos.index ? { background: LIME } : undefined}
+                        >
+                          {p.label.split(" ")[0]} {p.secs}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-[11px] opacity-60 mt-3">Putaran {pos.cycle + 1} dari {exercise.cycles}</p>
+                  </>
+                ) : (
+                  <div className="flex items-center gap-4 text-left">
+                    {exercise.kind === "scan" ? (
+                      <BodyFigure region={step?.region} className="h-32 shrink-0" />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-black text-[#1E1240] shrink-0" style={{ background: LIME }}>
+                        {step?.big}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-widest opacity-60">Langkah {pos.index + 1} dari {steps.length}</p>
+                      <AnimatePresence mode="wait">
+                        <motion.div key={pos.index} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={ios.snappy}>
+                          <p className="text-lg font-bold leading-tight mt-0.5">{step?.title}</p>
+                          <p className="text-[13px] opacity-80 mt-1 leading-snug">{step?.desc}</p>
+                        </motion.div>
+                      </AnimatePresence>
+                      <button onClick={nextStep} className="mt-2 text-xs font-bold flex items-center gap-0.5" style={{ color: LIME }}>
+                        {pos.index >= steps.length - 1 ? "Selesai" : "Lanjut"} <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-              <button onClick={nextStep} className="mt-5 text-sm font-semibold flex items-center gap-1 opacity-90">
-                {pos.index >= exercise.steps.length - 1 ? "Selesai" : "Lanjut"} <ChevronRight className="w-4 h-4" />
-              </button>
-            </motion.div>
-          )}
-
-          {stage === "done" && (
-            <motion.div key="done" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={ios.bouncy} className="text-center max-w-xs">
-              <motion.div initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={{ ...ios.bouncy, delay: 0.1 }} className="w-24 h-24 rounded-full mx-auto flex items-center justify-center" style={{ background: theme.accent }}>
-                <CheckCircle2 className="w-12 h-12 text-[#0C342C]" />
-              </motion.div>
-              <h2 className="text-3xl font-bold tracking-tight mt-6">Latihan selesai</h2>
-              <p className="text-sm opacity-85 mt-2 leading-relaxed">Terima kasih sudah meluangkan {doneSecs < 60 ? "waktu sejenak" : `${Math.round(doneSecs / 60)} menit`} untuk dirimu sendiri. Rasakan tubuhmu sekarang 🌿</p>
-              <p className="text-xs opacity-70 mt-4">✓ Tercatat di ritual hari ini</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Kontrol bawah */}
-      <div className="relative z-10 px-6 pb-10 pt-4">
-        {stage === "running" && (
-          <div className="h-1.5 rounded-full bg-white/15 overflow-hidden mb-6">
-            <div className="h-full rounded-full transition-[width] duration-200 ease-linear" style={{ width: `${(elapsed / total) * 100}%`, background: theme.accent }} />
+            </div>
           </div>
         )}
-        <div className="flex items-center justify-center gap-6">
-          {stage === "intro" && (
-            <motion.button whileTap={{ scale: 0.94 }} transition={ios.snappy} onClick={start} className="w-full max-w-sm py-4 rounded-full text-base font-bold text-[#0C342C] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.5)]" style={{ background: theme.accent }}>
-              Mulai · {Math.round(total / 60)} menit
+      </div>
+
+      {/* Kontrol bawah (seperti desain semula: tombol lime + tombol ulang) */}
+      <div className="relative z-10 px-6 pb-10 pt-5 flex justify-center gap-4">
+        {stage === "intro" && (
+          <motion.button whileTap={{ scale: 0.94 }} transition={ios.snappy} onClick={start} className="w-full max-w-sm py-4 rounded-full text-base font-black text-[#1E1240] shadow-[0_14px_30px_-10px_rgba(227,239,38,0.4)] flex items-center justify-center gap-2" style={{ background: LIME }}>
+            <Play className="w-5 h-5 fill-current" /> Mulai · {Math.round(total / 60)} menit
+          </motion.button>
+        )}
+        {stage === "running" && (
+          <>
+            <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={() => setRunning((r) => !r)} aria-label={running ? "Jeda" : "Lanjutkan"} className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-colors" style={{ background: running ? "#F97316" : LIME, color: running ? "white" : "#1E1240" }}>
+              {running ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
             </motion.button>
-          )}
-          {stage === "running" && (
-            <>
-              <ControlBtn label="Ulangi" onClick={() => jumpTo(0)}><RotateCcw className="w-5 h-5" /></ControlBtn>
-              <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={() => setRunning((r) => !r)} aria-label={running ? "Jeda" : "Lanjutkan"} className="w-20 h-20 rounded-full flex items-center justify-center text-[#0C342C] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.5)]" style={{ background: theme.accent }}>
-                {running ? <Pause className="w-8 h-8 fill-current" /> : <Play className="w-8 h-8 fill-current ml-1" />}
-              </motion.button>
-              <ControlBtn label="Akhiri" onClick={finish}><CheckCircle2 className="w-5 h-5" /></ControlBtn>
-            </>
-          )}
-          {stage === "done" && (
-            <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
-              <button onClick={start} className="liquid-glass py-3.5 rounded-full text-sm font-semibold [--lg-bg:rgba(255,255,255,0.12)] [--lg-bg-2:rgba(255,255,255,0.04)]">
-                <span className="relative z-10">Ulangi</span>
-              </button>
-              <button onClick={onClose} className="py-3.5 rounded-full text-sm font-bold text-[#0C342C]" style={{ background: theme.accent }}>
-                Selesai
-              </button>
-            </div>
-          )}
-        </div>
+            <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={restart} aria-label="Ulangi" className={`${glass} w-16 h-16 rounded-full flex items-center justify-center`}>
+              <RefreshCw className="w-6 h-6 relative z-10" />
+            </motion.button>
+            <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={finish} aria-label="Akhiri" className={`${glass} w-16 h-16 rounded-full flex items-center justify-center`}>
+              <Square className="w-5 h-5 fill-current relative z-10" />
+            </motion.button>
+          </>
+        )}
+        {stage === "done" && (
+          <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
+            <button onClick={start} className={`${glass} py-3.5 rounded-full text-sm font-semibold`}>
+              <span className="relative z-10">Ulangi</span>
+            </button>
+            <button onClick={onClose} className="py-3.5 rounded-full text-sm font-black text-[#1E1240]" style={{ background: LIME }}>
+              Selesai
+            </button>
+          </div>
+        )}
       </div>
     </motion.div>
-  );
-};
-
-const ControlBtn = ({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) => (
-  <div className="flex flex-col items-center gap-1.5">
-    <motion.button whileTap={{ scale: 0.88 }} transition={ios.bouncy} onClick={onClick} aria-label={label} className="liquid-glass w-14 h-14 rounded-full flex items-center justify-center [--lg-bg:rgba(255,255,255,0.12)] [--lg-bg-2:rgba(255,255,255,0.04)]">
-      <span className="relative z-10">{children}</span>
-    </motion.button>
-    <span className="text-[11px] opacity-75">{label}</span>
-  </div>
-);
-
-/** Siluet tubuh dengan bagian aktif yang disorot (untuk Body Scan) */
-const BodyScanFigure = ({ region, accent }: { region: [number, number]; accent: string }) => {
-  const top = 25 + region[0] * 157;
-  const height = (region[1] - region[0]) * 157;
-  return (
-    <svg viewBox="100 18 120 172" className="h-56 w-auto drop-shadow-[0_20px_40px_rgba(0,0,0,0.35)]">
-      <defs>
-        <clipPath id="scan-body"><BodyShape /></clipPath>
-        <linearGradient id="scan-band" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={accent} stopOpacity="0.2" />
-          <stop offset="50%" stopColor={accent} stopOpacity="1" />
-          <stop offset="100%" stopColor={accent} stopOpacity="0.2" />
-        </linearGradient>
-      </defs>
-      <g fill="white" fillOpacity="0.22"><BodyShape /></g>
-      <g clipPath="url(#scan-body)">
-        <motion.rect x="100" width="120" fill="url(#scan-band)" initial={false} animate={{ y: top, height }} transition={ios.smooth} />
-      </g>
-    </svg>
   );
 };
 

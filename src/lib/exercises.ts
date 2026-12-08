@@ -23,7 +23,7 @@ export const EXERCISES: Exercise[] = [
     short: "Box Breathing",
     desc: "Tarik, tahan, buang, tahan masing-masing 4 detik. Menenangkan detak jantung dan menjernihkan pikiran.",
     benefits: ["Menenangkan", "Fokus"],
-    theme: { from: "#0F7A63", to: "#0C342C", accent: "#E3EF26" },
+    theme: { from: "#5B3FA6", to: "#1E1240", accent: "#E3EF26" },
     intro: "Duduk tegak dengan nyaman. Ikuti lingkaran dan aba-aba di layar.",
     pattern: [
       { label: "Tarik napas", secs: 4, scale: 1, cue: "lewat hidung" },
@@ -40,7 +40,7 @@ export const EXERCISES: Exercise[] = [
     short: "Relaksasi & tidur",
     desc: "Tarik 4 detik, tahan 7 detik, buang 8 detik. Membantu meredakan cemas dan bersiap tidur.",
     benefits: ["Tidur", "Redakan cemas"],
-    theme: { from: "#3B4C9B", to: "#151C3D", accent: "#B9C6FF" },
+    theme: { from: "#3E3A9E", to: "#151133", accent: "#E3EF26" },
     intro: "Letakkan ujung lidah di belakang gigi atas. Buang napas lewat mulut dengan suara lembut.",
     pattern: [
       { label: "Tarik napas", secs: 4, scale: 1, cue: "pelan lewat hidung" },
@@ -56,7 +56,7 @@ export const EXERCISES: Exercise[] = [
     short: "Kembali ke saat ini",
     desc: "Gunakan kelima indramu untuk menarik kesadaran kembali ke sini dan sekarang. Ampuh saat panik atau overthinking.",
     benefits: ["Redakan panik", "Hadir penuh"],
-    theme: { from: "#D9822B", to: "#7A3412", accent: "#FFE08A" },
+    theme: { from: "#9A4FB8", to: "#2A1550", accent: "#E3EF26" },
     intro: "Tidak perlu terburu-buru. Sebutkan dalam hati atau dengan suara pelan.",
     steps: [
       { big: "5", title: "Hal yang kamu lihat", desc: "Perhatikan sekelilingmu. Sebutkan 5 benda yang bisa kamu lihat, sekecil apa pun.", secs: 40 },
@@ -73,7 +73,7 @@ export const EXERCISES: Exercise[] = [
     short: "Body Scan",
     desc: "Bawa perhatian perlahan dari ujung kaki hingga kepala, lepaskan ketegangan di setiap bagian tubuh.",
     benefits: ["Lepas tegang", "Sadar tubuh"],
-    theme: { from: "#7E5BB5", to: "#2E1F4F", accent: "#F2C6FF" },
+    theme: { from: "#7448B5", to: "#22134A", accent: "#E3EF26" },
     intro: "Berbaring atau duduk bersandar. Pejamkan mata jika nyaman, dengarkan bunyi lembut saat berpindah bagian.",
     steps: [
       { title: "Telapak & jari kaki", desc: "Rasakan telapak kakimu. Tekuk jari kaki sebentar, lalu lepaskan.", secs: 40, region: [0.9, 1] },
