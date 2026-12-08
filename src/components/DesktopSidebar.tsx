@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import amartaLogo from "@/assets/amarta-logo.png";
 import { ios } from "@/lib/motion";
+import LiquidSwitch from "@/components/LiquidSwitch";
 
 type Item = { label: string; icon: LucideIcon; path: string };
 
@@ -84,15 +85,13 @@ const DesktopSidebar = ({ isDark, onToggleTheme, onLogout }: { isDark: boolean; 
       </nav>
 
       <div className="relative z-10 pt-3 mt-3 border-t border-foreground/5 space-y-1">
-        <button onClick={onToggleTheme} className="w-full flex items-center justify-between px-3 py-2.5 rounded-2xl text-sm font-semibold text-foreground/80 hover:bg-foreground/5 transition-colors">
+        <div className="w-full flex items-center justify-between pl-3 pr-1.5 py-1.5 rounded-2xl text-sm font-semibold text-foreground/80">
           <span className="flex items-center gap-3">
             {isDark ? <Moon className="w-[18px] h-[18px] text-blue-400" /> : <Sun className="w-[18px] h-[18px] text-yellow-500" />}
             {isDark ? "Mode gelap" : "Mode terang"}
           </span>
-          <span className={`w-9 h-5 rounded-full relative transition-colors ${isDark ? "bg-[#076653]" : "bg-foreground/20"}`}>
-            <motion.span animate={{ x: isDark ? 18 : 2 }} transition={ios.bouncy} className="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow-sm" />
-          </span>
-        </button>
+          <LiquidSwitch checked={isDark} onChange={onToggleTheme} label="Mode gelap" />
+        </div>
         <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold text-red-500 hover:bg-red-500/10 transition-colors">
           <LogOut className="w-[18px] h-[18px]" /> Keluar
         </button>
