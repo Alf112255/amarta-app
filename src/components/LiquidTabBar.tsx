@@ -10,6 +10,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
 
@@ -33,6 +34,10 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const activeIndex = items.findIndex((i) => i.path === location.pathname);
 
   const navRef = useRef<HTMLElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
+  // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
+  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 24, scale: 56, blur: 7 });
+  const lensGlass = useLiquidRefraction(lensRef, { radius: 22, bezel: 18, scale: 40, blur: 0.8 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number } | null>(null);
@@ -153,13 +158,15 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
       className="liquid-glass relative rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      style={navGlass}
     >
       {/* Indikator / lensa kaca yang mengikuti jari */}
       {itemWidth > 0 && (
         <motion.div
           aria-hidden
-          className="absolute top-2 bottom-2 left-0 z-0"
-          style={{ x, width: itemWidth, scaleX: stretch, scaleY: squash }}
+          className="absolute top-2 bottom-2 left-0 pointer-events-none"
+          // Saat digeser, lensa naik di atas ikon sehingga ikon di bawahnya ikut terbiaskan (seperti iOS 26)
+          style={{ x, width: itemWidth, scaleX: stretch, scaleY: squash, zIndex: dragging ? 20 : 0 }}
           initial={false}
           animate={{ opacity: hasActive ? 1 : 0 }}
           transition={ios.snappy}
@@ -176,7 +183,13 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
               transition={ios.snappy}
             />
             <motion.div
-              className="liquid-glass absolute inset-0 rounded-[22px] [--lg-bg:rgba(255,255,255,0.55)] [--lg-bg-2:rgba(255,255,255,0.2)] [--lg-shadow:0_10px_28px_-6px_rgba(7,102,83,0.45),0_0_0_1px_rgba(7,102,83,0.12)] dark:[--lg-bg:rgba(255,255,255,0.2)] dark:[--lg-bg-2:rgba(255,255,255,0.06)]"
+              ref={lensRef}
+              className={`liquid-glass absolute inset-0 rounded-[22px] [--lg-shadow:0_10px_28px_-6px_rgba(7,102,83,0.45),0_0_0_1px_rgba(7,102,83,0.12)] ${
+                lensGlass.backdropFilter
+                  ? "[--lg-bg:rgba(255,255,255,0.14)] [--lg-bg-2:rgba(255,255,255,0.04)]"
+                  : "[--lg-bg:rgba(255,255,255,0.55)] [--lg-bg-2:rgba(255,255,255,0.2)] dark:[--lg-bg:rgba(255,255,255,0.2)] dark:[--lg-bg-2:rgba(255,255,255,0.06)]"
+              }`}
+              style={lensGlass}
               animate={{ opacity: dragging ? 1 : 0 }}
               transition={ios.snappy}
             />
