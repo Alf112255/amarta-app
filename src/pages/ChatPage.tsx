@@ -172,11 +172,11 @@ const ChatPage = () => {
   return (
     <AppLayout>
       {/* Wrapper utama menggunakan fixed h-screen untuk mengunci dimensi layar */}
-      <div className="fixed inset-0 z-40 flex justify-center overflow-hidden">
+      <div className="fixed inset-0 lg:left-72 z-40 flex justify-center overflow-hidden">
         <div className="w-full max-w-2xl h-full flex flex-col relative">
           
           {/* --- FIXED iOS STYLE HEADER --- */}
-          <header className="shrink-0 pt-12 pb-2 px-3 flex items-center z-30">
+          <header className="shrink-0 pt-12 lg:pt-6 pb-2 px-3 flex items-center z-30">
             <div className="liquid-glass w-full rounded-[28px] p-2 flex items-center">
             <motion.button
               whileTap={{ scale: 0.86 }}
@@ -265,7 +265,7 @@ const ChatPage = () => {
           </main>
 
           {/* --- FIXED iOS STYLE INPUT BAR --- */}
-          <footer className="shrink-0 px-3 pt-2 pb-[110px] z-30">
+          <footer className="shrink-0 px-3 pt-2 pb-[110px] lg:pb-6 z-30">
             <div className="liquid-glass rounded-[28px] p-1.5 flex gap-2 items-end max-w-2xl mx-auto">
               <div className="flex-1 relative z-10">
                 <textarea

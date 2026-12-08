@@ -12,6 +12,9 @@ import FloatingHeartButton, { HEART_SIZE, type HeartPosition } from "@/component
 import { ios } from "@/lib/motion";
 import AmbientBackground from "@/components/AmbientBackground";
 import LiquidTabBar from "@/components/LiquidTabBar";
+import DesktopSidebar from "@/components/DesktopSidebar";
+import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
 
 const PANEL_W = 360;
 const PANEL_H = 540;
@@ -25,14 +28,17 @@ const getPanelLayout = (pos: HeartPosition | null, expanded: boolean) => {
   if (expanded) {
     return { left: vw * 0.05, top: vh * 0.08, width: vw * 0.9, height: vh * 0.8, origin: "50% 50%" };
   }
-  const width = Math.min(PANEL_W, vw - EDGE * 2);
-  const height = Math.min(PANEL_H, vh - NAV_SPACE - EDGE * 2);
+  const desktop = isDesktop();
+  const leftEdge = desktop ? DESKTOP_SIDEBAR_SPACE : EDGE;
+  const navSpace = desktop ? EDGE : NAV_SPACE;
+  const width = Math.min(PANEL_W, vw - leftEdge - EDGE);
+  const height = Math.min(PANEL_H, vh - navSpace - EDGE * 2);
   const side = pos?.side ?? "right";
-  const btnY = pos?.y ?? vh - NAV_SPACE - HEART_SIZE;
+  const btnY = pos?.y ?? vh - navSpace - HEART_SIZE;
   const lowerHalf = btnY + HEART_SIZE / 2 > vh / 2;
   const rawTop = lowerHalf ? btnY + HEART_SIZE - height : btnY;
-  const top = Math.min(Math.max(rawTop, EDGE), vh - NAV_SPACE - height);
-  const left = side === "left" ? EDGE : vw - width - EDGE;
+  const top = Math.min(Math.max(rawTop, EDGE), vh - navSpace - height);
+  const left = side === "left" ? leftEdge : vw - width - EDGE;
   return { left, top, width, height, origin: `${side} ${lowerHalf ? "bottom" : "top"}` };
 };
 
@@ -335,6 +341,25 @@ const ConsultationWidget = () => {
   );
 };
 
+/** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium) */
+const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const glass = useLiquidRefraction(ref, { radius: 28, bezel: 20, scale: 48, blur: 7 });
+  return (
+    <motion.button
+      ref={ref}
+      whileTap={{ scale: 0.85 }}
+      transition={ios.bouncy}
+      aria-label="Menu"
+      onClick={onClick}
+      style={glass}
+      className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
+    >
+      <Menu className="w-6 h-6 text-foreground relative z-10" />
+    </motion.button>
+  );
+};
+
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -369,13 +394,15 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
     <MotionConfig reducedMotion="user" transition={ios.smooth}>
     <div className="h-screen w-full text-foreground transition-colors duration-300 font-sans flex flex-col overflow-hidden relative isolate">
       <AmbientBackground />
-      <main className="flex-1 w-full z-10 overflow-y-auto scroll-smooth flex flex-col pt-safe">
+      <DesktopSidebar isDark={isDark} onToggleTheme={toggleTheme} onLogout={handleLogout} />
+
+      <main className="flex-1 w-full z-10 overflow-y-auto scroll-smooth flex flex-col pt-safe lg:pl-72">
         <motion.div
           key={location.pathname}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={ios.smooth}
-          className="flex-1 w-full pt-6 sm:pt-10 pb-32"
+          className="flex-1 w-full pt-6 sm:pt-10 pb-32 lg:pb-12"
         >
           {children}
         </motion.div>
@@ -383,9 +410,10 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
 
       <ConsultationWidget />
       
-      <div className="fixed bottom-6 left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu">
+      {/* Tab bar bawah: hanya HP & tablet (desktop memakai sidebar) */}
+      <div className="lg:hidden fixed bottom-6 left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu">
         <LiquidTabBar items={navItems} />
-        <motion.button whileTap={{ scale: 0.85 }} transition={ios.bouncy} aria-label="Menu" onClick={() => setIsSidebarOpen(true)} className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"><Menu className="w-6 h-6 text-foreground relative z-10" /></motion.button>
+        <GlassMenuButton onClick={() => setIsSidebarOpen(true)} />
       </div>
 
       <AnimatePresence>

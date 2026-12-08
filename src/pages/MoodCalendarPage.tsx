@@ -279,12 +279,14 @@ const MoodCalendarPage = () => {
 
   return (
     <AppLayout>
-      <div className="max-w-2xl mx-auto w-full px-4 pb-16">
+      <div className="max-w-2xl lg:max-w-6xl mx-auto w-full px-4 lg:px-8 pb-16">
         <PageHeader title="Jurnal & Mood" subtitle="Catat perasaan, rasa syukur, dan ceritamu" />
         <HistoryNotice missingTables={missing} />
 
+        {/* HP: bertumpuk. Desktop: kalender di kiri, editor jurnal di kanan */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-6 lg:items-start">
         {/* Kalender */}
-        <div className="liquid-glass-card rounded-[30px] p-5">
+        <div className="liquid-glass-card rounded-[30px] p-5 lg:sticky lg:top-6">
           <div className="flex items-center justify-between mb-4">
             <button onClick={() => shiftMonth(-1)} aria-label="Bulan sebelumnya" className="liquid-glass w-9 h-9 rounded-full flex items-center justify-center text-foreground">
               <ChevronLeft className="w-4 h-4 relative z-10" />
@@ -343,8 +345,9 @@ const MoodCalendarPage = () => {
           </div>
         </div>
 
-        <div id="journal-editor" className="scroll-mt-4">
+        <div id="journal-editor" className="scroll-mt-4 lg:[&>div]:mt-0">
           <JournalEditor date={selectedDate} entry={byDate.get(selectedDate)} disabled={missing} />
+        </div>
         </div>
 
         <JournalTimeline entries={monthEntries} onPick={pick} />

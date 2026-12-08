@@ -50,17 +50,21 @@ const DashboardPage = () => {
 
   return (
     <AppLayout>
-      {/* Animasi Transisi Halaman/Mode */}
-      <div className="max-w-2xl mx-auto space-y-5 pb-10 px-4">
+      {/* HP: satu kolom. Desktop (lg): dua kolom — Nrimo Tracker di kiri, mood & menu di kanan */}
+      <div className="max-w-2xl lg:max-w-6xl mx-auto space-y-5 pb-10 px-4 lg:px-8">
         {/* Greeting */}
         <div className="space-y-1 pt-2 text-left">
-          <h1 className="text-[28px] font-bold tracking-tight text-foreground">Hi, {firstName} 🌿</h1>
+          <h1 className="text-[28px] lg:text-4xl font-bold tracking-tight text-foreground">Hi, {firstName} 🌿</h1>
           <p className="text-muted-foreground text-sm">Mari kita jalani hari ini dengan penuh penerimaan.</p>
         </div>
 
+        <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
         {/* --- NRIMO TRACKER (ritual harian, streak, mood, suara, tren 7 hari) --- */}
-        <NrimoTrackerLive />
+        <div className="lg:sticky lg:top-6">
+          <NrimoTrackerLive />
+        </div>
 
+        <div className="space-y-5">
         {/* --- MOOD HARIAN (tersimpan ke Supabase) --- */}
         <MoodCheckIn />
 
@@ -94,6 +98,8 @@ const DashboardPage = () => {
               </p>
             </div>
           </div>
+        </div>
+        </div>
         </div>
       </div>
     </AppLayout>

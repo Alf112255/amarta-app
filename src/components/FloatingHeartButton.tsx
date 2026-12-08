@@ -10,6 +10,8 @@ import {
 } from "framer-motion";
 import { HeartPulse } from "lucide-react";
 import { ios } from "@/lib/motion";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
+import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 
 export const HEART_SIZE = 60;
 const MARGIN = 16;
@@ -31,10 +33,11 @@ const getBounds = () => {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   return {
-    left: MARGIN,
+    // Desktop: jangan menabrak sidebar kiri, dan tidak ada tab bar di bawah
+    left: isDesktop() ? DESKTOP_SIDEBAR_SPACE : MARGIN,
     right: vw - HEART_SIZE - MARGIN,
     top: TOP_SAFE,
-    bottom: Math.max(TOP_SAFE, vh - HEART_SIZE - BOTTOM_NAV_SPACE),
+    bottom: Math.max(TOP_SAFE, vh - HEART_SIZE - (isDesktop() ? MARGIN * 2 : BOTTOM_NAV_SPACE)),
   };
 };
 
@@ -84,6 +87,8 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
   const [bounds, setBounds] = useState(getBounds);
   const [isDragging, setIsDragging] = useState(false);
   const draggedRef = useRef(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const glass = useLiquidRefraction(buttonRef, { radius: 22, bezel: 20, scale: 48, blur: 6 });
 
   // Efek "jelly": tombol sedikit memanjang searah gerakan, seperti tetesan cairan
   const vx = useVelocity(x);
@@ -165,6 +170,7 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
       transition={ios.bouncy}
     >
       <motion.button
+        ref={buttonRef}
         type="button"
         aria-label="Buka konsultasi (tahan & geser untuk memindahkan)"
         onClick={() => {
@@ -173,8 +179,10 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
         initial={false}
         animate={hidden ? { scale: 0.3, opacity: 0 } : { scale: 1, opacity: 1 }}
         transition={ios.bouncy}
-        style={{ scaleX, scaleY }}
+        style={{ scaleX, scaleY, ...glass }}
         className={`liquid-glass-tint liquid-shimmer w-full h-full rounded-[22px] flex items-center justify-center text-white ${
+          glass.backdropFilter ? "[--lg-bg:rgba(7,102,83,0.55)] [--lg-bg-2:rgba(150,190,40,0.35)]" : ""
+        } ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
