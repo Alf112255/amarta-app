@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
+import { isNativeApp, signInWithGoogleNative } from "@/lib/native";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -26,6 +27,8 @@ export function useAuth() {
   }, []);
 
   const signInWithGoogle = async () => {
+    // Di aplikasi Android, login dibuka di Chrome Custom Tab (Google memblokir login di WebView)
+    if (isNativeApp()) return signInWithGoogleNative();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: window.location.origin },
