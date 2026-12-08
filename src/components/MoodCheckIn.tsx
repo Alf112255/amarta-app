@@ -44,7 +44,7 @@ const MoodCheckIn = () => {
   };
 
   return (
-    <div className="liquid-glass-card p-5 rounded-[30px]">
+    <div id="mood-checkin" className="liquid-glass-card p-5 rounded-[30px] scroll-mt-6">
       <div className="flex items-center justify-between mb-4 px-1 text-left">
         <p className="text-[15px] font-semibold text-foreground">Apa perasaanmu?</p>
         <AnimatePresence mode="wait">
@@ -106,7 +106,13 @@ const MoodCheckIn = () => {
                 placeholder="Tulis catatan singkat tentang harimu (opsional)…"
                 className="liquid-glass w-full rounded-[18px] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none resize-none"
               />
-              <div className="flex justify-end gap-2 mt-2">
+              <div className="flex justify-end items-center gap-2 mt-2">
+                <button
+                  onClick={() => navigate(`/mood?date=${today}`)}
+                  className="mr-auto px-1 py-2 text-xs font-semibold text-[#076653] dark:text-[#E3EF26]"
+                >
+                  Jurnal lengkap →
+                </button>
                 <button onClick={() => setNoteOpen(false)} className="px-4 py-2 rounded-full text-xs font-semibold text-muted-foreground">
                   Nanti
                 </button>
@@ -130,7 +136,7 @@ const MoodCheckIn = () => {
         onClick={() => navigate("/mood")}
         className="mt-3 w-full flex items-center justify-between px-1 pt-3 border-t border-foreground/5 text-xs font-semibold text-[#076653] dark:text-[#E3EF26]"
       >
-        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4" /> Kalender mood & jurnal</span>
+        <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4" /> Jurnal & kalender mood</span>
         <ChevronRight className="w-4 h-4" />
       </button>
     </div>

@@ -1,13 +1,15 @@
 import { motion } from "framer-motion";
-import { Check, ChevronRight, CloudSun, Flame, Moon, Sun } from "lucide-react";
+import { Check, ChevronRight, CloudSun, Flame, Loader2, MapPin, Moon, Sun } from "lucide-react";
 import { ios } from "@/lib/motion";
+import type { WeatherState } from "@/lib/weather";
 
 export type Ritual = { key: string; label: string; emoji: string; done: boolean; onClick?: () => void };
 
 export type NrimoTrackerProps = {
   greeting: string; // mis. "Selamat pagi, Alifi"
   isNight: boolean;
-  weather: { temp: number; desc: string; place: string } | null;
+  weather: WeatherState;
+  onRequestWeather?: () => void;
   rituals: Ritual[];
   streak: number;
   todayMood: { emoji: string; label: string } | null;
@@ -110,14 +112,25 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
           </p>
           <h2 className="text-white font-bold text-xl tracking-tight drop-shadow-md">Nrimo Tracker</h2>
         </div>
-        {props.weather && (
+        {props.weather.status === "ready" ? (
           <div className="liquid-glass rounded-2xl px-3 py-2 flex items-center gap-2 [--lg-bg:rgba(0,0,0,0.18)] [--lg-bg-2:rgba(0,0,0,0.08)] shrink-0">
             <CloudSun className="w-4 h-4 text-yellow-200 relative z-10" />
             <div className="text-left font-medium text-white relative z-10">
-              <p className="text-[12px] leading-none font-semibold">{props.weather.temp}°C</p>
-              <p className="text-[9px] leading-none mt-1 opacity-75">{props.weather.desc} · {props.weather.place}</p>
+              <p className="text-[12px] leading-none font-semibold">{props.weather.weather.temp}°C</p>
+              <p className="text-[9px] leading-none mt-1 opacity-75">{props.weather.weather.desc} · {props.weather.weather.place}</p>
             </div>
           </div>
+        ) : props.weather.status === "unavailable" || !props.onRequestWeather ? null : (
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            transition={ios.snappy}
+            onClick={props.onRequestWeather}
+            disabled={props.weather.status === "loading"}
+            className="liquid-glass rounded-full px-3 py-2 flex items-center gap-1.5 text-white text-[11px] font-semibold [--lg-bg:rgba(0,0,0,0.18)] [--lg-bg-2:rgba(0,0,0,0.08)] shrink-0"
+          >
+            {props.weather.status === "loading" ? <Loader2 className="w-3.5 h-3.5 animate-spin relative z-10" /> : <MapPin className="w-3.5 h-3.5 relative z-10" />}
+            <span className="relative z-10">Cuaca</span>
+          </motion.button>
         )}
       </div>
 
@@ -159,7 +172,7 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
             <span className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-sm bg-white/25">
               {r.done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : r.emoji}
             </span>
-            <span className={`relative z-10 text-[12px] font-semibold leading-tight ${r.done ? "line-through decoration-2 opacity-80" : ""}`}>
+            <span className="relative z-10 text-[12px] font-semibold leading-tight">
               {r.label}
             </span>
           </motion.button>

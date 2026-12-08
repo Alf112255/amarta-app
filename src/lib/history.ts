@@ -5,7 +5,7 @@
  * dengan penanda `missingTables` agar UI bisa menampilkan petunjuk, bukan error.
  */
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { dateKey, type MoodRecord, type VoiceRecord } from "@/lib/insights";
 
 type PgError = { code?: string; message?: string } | null;
@@ -71,25 +71,47 @@ export async function fetchMoods(days = 120): Promise<Loaded<MoodRecord[]>> {
   const since = dateKey(new Date(Date.now() - days * 86_400_000));
   const { data, error } = await supabase
     .from("mood_entries")
-    .select("entry_date, mood, note")
+    .select("*")
     .gte("entry_date", since)
     .order("entry_date", { ascending: true });
   if (error) {
     if (!isMissingTable(error)) throw error;
     return { data: [], missingTables: true };
   }
-  return { data: data ?? [], missingTables: false };
+  return {
+    data: (data ?? []).map((r) => ({
+      entry_date: r.entry_date,
+      mood: r.mood,
+      note: r.note,
+      tags: r.tags ?? [],
+      gratitude: r.gratitude ?? null,
+    })),
+    missingTables: false,
+  };
 }
 
-/** Simpan/ubah mood untuk satu tanggal (satu catatan per hari). Tanggal memakai zona waktu HP pengguna. */
-export async function saveMood(entryDate: string, mood: number, note: string | null) {
-  const { error } = await supabase
-    .from("mood_entries")
-    .upsert(
-      { entry_date: entryDate, mood, note: note?.trim() ? note.trim() : null, updated_at: new Date().toISOString() },
-      { onConflict: "user_id,entry_date" },
-    );
-  if (error) throw error;
+export type JournalExtras = { tags?: string[]; gratitude?: string | null };
+
+/**
+ * Simpan/ubah mood untuk satu tanggal (satu catatan per hari). Tanggal memakai zona waktu HP pengguna.
+ * Label & catatan syukur hanya dikirim jika diisi, agar tetap jalan sebelum migrasi jurnal dijalankan.
+ */
+export async function saveMood(entryDate: string, mood: number, note: string | null, extras: JournalExtras = {}) {
+  const row: Database["public"]["Tables"]["mood_entries"]["Insert"] = {
+    entry_date: entryDate,
+    mood,
+    note: note?.trim() ? note.trim() : null,
+    updated_at: new Date().toISOString(),
+  };
+  if (extras.tags !== undefined) row.tags = extras.tags;
+  if (extras.gratitude !== undefined) row.gratitude = extras.gratitude?.trim() ? extras.gratitude.trim() : null;
+  const { error } = await supabase.from("mood_entries").upsert(row, { onConflict: "user_id,entry_date" });
+  if (error) {
+    if (error.code === "PGRST204" || /column .* does not exist|could not find the '(tags|gratitude)' column/i.test(error.message)) {
+      throw new Error("Fitur label & syukur belum aktif. Jalankan migrasi jurnal di Supabase.");
+    }
+    throw error;
+  }
 }
 
 // ------------------------------------------------------------------ chat

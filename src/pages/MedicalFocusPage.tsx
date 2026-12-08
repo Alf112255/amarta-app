@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
+import { breathKey, dateKey } from "@/lib/insights";
 import { ios } from "@/lib/motion";
 
 const recommendations = [
@@ -59,6 +60,8 @@ const MedicalFocusPage = () => {
       setIsActive(false);
       setIsFinished(true);
       playCompletionSound();
+      // Tandai ritual "Latihan napas" hari ini selesai (dipakai Nrimo Tracker di Dashboard)
+      localStorage.setItem(breathKey(dateKey(new Date())), "1");
       setTimeout(() => setIsFinished(false), 5000);
     }
     return () => clearInterval(interval);
