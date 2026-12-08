@@ -344,3 +344,18 @@
 
 .scrollbar-hide { scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* Animasi ilustrasi latihan (transform/opacity saja agar ringan) */
+@keyframes ex-breathe { 0%, 100% { transform: scale(0.82); } 50% { transform: scale(1.08); } }
+@keyframes ex-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes ex-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-28px); } }
+@keyframes ex-rise { 0%, 100% { transform: translateY(4px) scale(0.97); } 50% { transform: translateY(-3px) scale(1.02); } }
+@keyframes ex-scan { 0% { transform: translateY(150px); } 50% { transform: translateY(-6px); } 100% { transform: translateY(150px); } }
+.ex-breathe { animation: ex-breathe 8s ease-in-out infinite; transform-box: view-box; }
+.ex-twinkle { animation: ex-twinkle 3.2s ease-in-out infinite; }
+.ex-drift { animation: ex-drift 9s ease-in-out infinite; }
+.ex-rise { animation: ex-rise 7s ease-in-out infinite; transform-box: view-box; }
+.ex-scan { animation: ex-scan 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ex-anim { animation: none !important; }
+}
