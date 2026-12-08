@@ -1,21 +1,21 @@
-import nightSky from "@/assets/exercise/night-sky.jpg";
+import meadow from "@/assets/exercise/meadow.jpg";
 import bodyOutline from "@/assets/exercise/body-outline.png";
 import bodySilhouette from "@/assets/exercise/body-silhouette.png";
 import type { Exercise } from "@/lib/exercises";
 
-/** Bagian gambar langit malam yang diperbesar untuk tiap latihan, agar setiap cover berbeda */
+/** Bagian gambar padang rumput yang diperbesar untuk tiap latihan, agar setiap cover berbeda */
 const CROP: Record<string, { origin: string; scale: number }> = {
-  box: { origin: "60% 40%", scale: 1.5 }, // pusaran angin
-  "478": { origin: "22% 10%", scale: 1.35 }, // bulan & bintang
-  grounding: { origin: "50% 66%", scale: 1.45 }, // awan yang bercahaya
-  bodyscan: { origin: "50% 96%", scale: 1 }, // bukit di bawah
+  box: { origin: "80% 66%", scale: 1.35 }, // lereng bukit hijau
+  "478": { origin: "25% 40%", scale: 1.15 }, // matahari di balik bukit
+  grounding: { origin: "50% 92%", scale: 1.5 }, // rumput & bunga
+  bodyscan: { origin: "50% 62%", scale: 1 }, // bukit hijau
 };
 
-/** Cover latihan: ilustrasi langit malam + (untuk Body Scan) siluet tubuh */
+/** Cover latihan: ilustrasi padang rumput + kaca buram / siluet tubuh */
 const ExerciseCover = ({ exercise, className = "" }: { exercise: Exercise; className?: string }) => (
-  <div className={`relative w-full h-full overflow-hidden bg-[#2B1A5C] ${className}`} role="img" aria-label={`Ilustrasi ${exercise.title}`}>
+  <div className={`relative w-full h-full overflow-hidden bg-[#7FA83A] ${className}`} role="img" aria-label={`Ilustrasi ${exercise.title}`}>
     <img
-      src={nightSky}
+      src={meadow}
       alt=""
       loading="lazy"
       decoding="async"
@@ -42,7 +42,7 @@ const frost: React.CSSProperties = {
   WebkitBackdropFilter: "blur(10px) saturate(160%)",
   backdropFilter: "blur(10px) saturate(160%)",
   border: "1px solid rgba(255,255,255,0.45)",
-  boxShadow: "inset 0 1px 1px rgba(255,255,255,0.7), inset 0 -8px 16px rgba(255,255,255,0.06), 0 10px 30px -10px rgba(20,8,50,0.55)",
+  boxShadow: "inset 0 1px 1px rgba(255,255,255,0.7), inset 0 -8px 16px rgba(255,255,255,0.06), 0 10px 30px -10px rgba(12,52,44,0.5)",
 };
 
 /** Pernapasan Kotak: panel kaca kotak, lingkaran napas, titik cahaya yang menyusuri tepi */
@@ -92,7 +92,7 @@ const GroundingGlass = () => {
             height: `${o.d}cqw`,
             transform: "translate(-50%, -50%)",
             fontSize: `${o.d * 0.42}cqw`,
-            textShadow: "0 1px 6px rgba(30,10,70,0.5)",
+            textShadow: "0 1px 6px rgba(12,52,44,0.6)",
           }}
         >
           {o.n}

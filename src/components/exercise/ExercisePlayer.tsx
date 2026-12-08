@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BellRing, ChevronRight, Pause, Play, RefreshCw, Square, X } from "lucide-react";
-import nightSky from "@/assets/exercise/night-sky.jpg";
+import meadow from "@/assets/exercise/meadow.jpg";
 import ExerciseCover, { BodyFigure } from "@/components/exercise/ExerciseCover";
 import { ios } from "@/lib/motion";
 import { breathKey, dateKey } from "@/lib/insights";
@@ -183,11 +183,11 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 60 }}
       transition={ios.sheet}
-      className="fixed inset-0 z-[10002] flex flex-col text-white overflow-hidden bg-[#1E1240]"
+      className="fixed inset-0 z-[10002] flex flex-col text-white overflow-hidden bg-[#0C342C]"
     >
-      {/* Latar: ilustrasi langit malam */}
-      <img src={nightSky} alt="" className="absolute inset-0 w-full h-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#140A2D]/40 via-[#140A2D]/55 to-[#140A2D]/85" />
+      {/* Latar: ilustrasi padang rumput, digelapkan agar teks putih & timer tetap terbaca */}
+      <img src={meadow} alt="" className="absolute inset-0 w-full h-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0C342C]/35 via-[#0C342C]/55 to-[#06221B]/90" />
 
       {/* Bilah atas */}
       <div className="relative z-10 flex items-center justify-between px-5 pt-12 pb-2">
@@ -246,7 +246,7 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
                       {exercise.pattern.map((p, i) => (
                         <span
                           key={i}
-                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${i === pos.index ? "text-[#1E1240]" : "bg-white/10 text-white/70"}`}
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold transition-colors ${i === pos.index ? "text-[#0C342C]" : "bg-white/10 text-white/70"}`}
                           style={i === pos.index ? { background: LIME } : undefined}
                         >
                           {p.label.split(" ")[0]} {p.secs}
@@ -260,7 +260,7 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
                     {exercise.kind === "scan" ? (
                       <BodyFigure region={step?.region} className="h-32 shrink-0" />
                     ) : (
-                      <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-black text-[#1E1240] shrink-0" style={{ background: LIME }}>
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl font-black text-[#0C342C] shrink-0" style={{ background: LIME }}>
                         {step?.big}
                       </div>
                     )}
@@ -287,13 +287,13 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
       {/* Kontrol bawah (seperti desain semula: tombol lime + tombol ulang) */}
       <div className="relative z-10 px-6 pb-10 pt-5 flex justify-center gap-4">
         {stage === "intro" && (
-          <motion.button whileTap={{ scale: 0.94 }} transition={ios.snappy} onClick={start} className="w-full max-w-sm py-4 rounded-full text-base font-black text-[#1E1240] shadow-[0_14px_30px_-10px_rgba(227,239,38,0.4)] flex items-center justify-center gap-2" style={{ background: LIME }}>
+          <motion.button whileTap={{ scale: 0.94 }} transition={ios.snappy} onClick={start} className="w-full max-w-sm py-4 rounded-full text-base font-black text-[#0C342C] shadow-[0_14px_30px_-10px_rgba(227,239,38,0.4)] flex items-center justify-center gap-2" style={{ background: LIME }}>
             <Play className="w-5 h-5 fill-current" /> Mulai · {Math.round(total / 60)} menit
           </motion.button>
         )}
         {stage === "running" && (
           <>
-            <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={() => setRunning((r) => !r)} aria-label={running ? "Jeda" : "Lanjutkan"} className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-colors" style={{ background: running ? "#F97316" : LIME, color: running ? "white" : "#1E1240" }}>
+            <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={() => setRunning((r) => !r)} aria-label={running ? "Jeda" : "Lanjutkan"} className="w-16 h-16 rounded-full flex items-center justify-center shadow-lg transition-colors" style={{ background: running ? "#F97316" : LIME, color: running ? "white" : "#0C342C" }}>
               {running ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
             </motion.button>
             <motion.button whileTap={{ scale: 0.9 }} transition={ios.bouncy} onClick={restart} aria-label="Ulangi" className={`${glass} w-16 h-16 rounded-full flex items-center justify-center`}>
@@ -309,7 +309,7 @@ const ExercisePlayer = ({ exercise, onClose }: { exercise: Exercise; onClose: ()
             <button onClick={start} className={`${glass} py-3.5 rounded-full text-sm font-semibold`}>
               <span className="relative z-10">Ulangi</span>
             </button>
-            <button onClick={onClose} className="py-3.5 rounded-full text-sm font-black text-[#1E1240]" style={{ background: LIME }}>
+            <button onClick={onClose} className="py-3.5 rounded-full text-sm font-black text-[#0C342C]" style={{ background: LIME }}>
               Selesai
             </button>
           </div>
