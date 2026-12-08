@@ -1,0 +1,5 @@
+# Hanya untuk build APK di GitHub Actions — tidak dibutuhkan situs/fungsi Vercel
+android/
+resources/
+.github/
+ml/
