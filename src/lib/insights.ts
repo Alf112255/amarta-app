@@ -20,7 +20,13 @@ export type VoiceRecord = {
   summary?: string | null;
 };
 
-export type MoodRecord = { entry_date: string; mood: number; note?: string | null };
+export type MoodRecord = {
+  entry_date: string;
+  mood: number;
+  note?: string | null;
+  tags?: string[] | null;
+  gratitude?: string | null;
+};
 
 export const MOODS = [
   { emoji: "😊", label: "Senang" },
@@ -321,3 +327,54 @@ export function latestVoiceWithin(voices: VoiceRecord[], hours: number, now = ne
   if (!latest) return null;
   return now.getTime() - new Date(latest.created_at).getTime() <= hours * 3_600_000 ? latest : null;
 }
+
+// ------------------------------------------------------------------ Nrimo Tracker (Dashboard)
+/**
+ * Hari berturut-turut dengan aktivitas (mood/suara/chat/latihan). Jika hari ini belum ada
+ * aktivitas, streak dihitung sampai kemarin (belum putus sampai hari ini berakhir).
+ */
+export function activityStreak(activeDates: Set<string>, today = new Date()): number {
+  let day = activeDates.has(dateKey(today)) ? today : addDays(today, -1);
+  let streak = 0;
+  while (activeDates.has(dateKey(day))) {
+    streak += 1;
+    day = addDays(day, -1);
+  }
+  return streak;
+}
+
+export function timeAgo(iso: string, now = new Date()): string {
+  const diffMin = Math.max(0, Math.round((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (diffMin < 1) return "baru saja";
+  if (diffMin < 60) return `${diffMin} menit lalu`;
+  const hours = Math.floor(diffMin / 60);
+  if (hours < 24 && dateKey(new Date(iso)) === dateKey(now)) return `${hours} jam lalu`;
+  const days = Math.round(
+    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
+      new Date(new Date(iso).getFullYear(), new Date(iso).getMonth(), new Date(iso).getDate()).getTime()) /
+      DAY_MS,
+  );
+  if (days <= 1) return "kemarin";
+  return `${days} hari lalu`;
+}
+
+export function greetingFor(now = new Date()): { text: string; isNight: boolean } {
+  const h = now.getHours();
+  if (h >= 4 && h < 11) return { text: "Selamat pagi", isNight: false };
+  if (h >= 11 && h < 15) return { text: "Selamat siang", isNight: false };
+  if (h >= 15 && h < 18) return { text: "Selamat sore", isNight: false };
+  return { text: "Selamat malam", isNight: true };
+}
+
+export function trackerMessage(done: number, total: number, hasConcern: boolean): string {
+  if (hasConcern && done < total) return "Beberapa hari ini terasa berat, ya. Pelan-pelan saja, kamu tidak sendirian 🌿";
+  if (done >= total) return "Semua ritual selesai. Terima kasih sudah merawat dirimu hari ini ✨";
+  if (done === 0) return "Hai! Mulai dari yang paling ringan dulu, catat perasaanmu hari ini 🌿";
+  const left = total - done;
+  return left === 1
+    ? "Tinggal 1 ritual lagi. Pelan-pelan saja, kamu sudah melakukan yang terbaik 🌿"
+    : `Sudah ${done} ritual, tinggal ${left} lagi. Nikmati prosesnya 🌱`;
+}
+
+/** Penanda ritual "Latihan napas" selesai pada suatu tanggal (disimpan di HP, diset halaman Medical Focus) */
+export const breathKey = (date: string) => `amarta_breath_done_${date}`;

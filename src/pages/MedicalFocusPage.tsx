@@ -1,179 +1,141 @@
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Play, Square, RefreshCw, Zap, 
-  Brain, Focus, Clock, BellRing 
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { Clock, Flame, Play, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
+import ExerciseCover from "@/components/exercise/ExerciseCover";
+import ExercisePlayer from "@/components/exercise/ExercisePlayer";
 import { ios } from "@/lib/motion";
+import { fetchMoods } from "@/lib/history";
+import { breathKey, dateKey } from "@/lib/insights";
+import { EXERCISES, minutesLabel, readLog, recommend, weekSummary, type Exercise } from "@/lib/exercises";
 
-const recommendations = [
-  {
-    id: 1,
-    title: "Pernapasan Kotak (Box Breathing)",
-    duration: 5,
-    seconds: 300,
-    icon: Zap,
-    img: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?auto=format&fit=crop&w=800&q=80",
-    desc: "Tarik 4 detik, tahan 4 detik, buang 4 detik, tahan 4 detik. Sangat efektif untuk menstabilkan detak jantung."
-  },
-  {
-    id: 2,
-    title: "Metode Grounding 5-4-3-2-1",
-    duration: 3,
-    seconds: 180,
-    icon: Focus,
-    img: "https://images.unsplash.com/photo-1518241353349-9b5650e2f5d7?auto=format&fit=crop&w=800&q=80",
-    desc: "Sebutkan benda di sekitar Anda untuk membawa kesadaran penuh kembali ke masa kini dan meredakan panik."
-  },
-  {
-    id: 3,
-    title: "Pemindaian Tubuh (Body Scan)",
-    duration: 7,
-    seconds: 420,
-    icon: Brain,
-    img: "https://images.unsplash.com/photo-1515377905703-c4788e51af15?auto=format&fit=crop&w=800&q=80",
-    desc: "Relaksasi otot secara progresif dari ujung kaki hingga kepala untuk melepaskan beban stres fisik."
-  }
-];
+const reasonFor = (ex: Exercise, hour: number, mood: number | null) => {
+  if (ex.id === "grounding" && mood === 3) return "Karena kamu merasa cemas hari ini";
+  if (ex.id === "478" && (hour >= 20 || hour < 4)) return "Cocok untuk menenangkan diri sebelum tidur";
+  if (ex.id === "bodyscan") return "Untuk melepaskan beban yang kamu rasakan hari ini";
+  return "Latihan singkat untuk memulai hari dengan tenang";
+};
 
 const MedicalFocusPage = () => {
-  const [secondsLeft, setSecondsLeft] = useState(300);
-  const [isActive, setIsActive] = useState(false);
-  const [totalTime, setTotalTime] = useState(300);
-  const [activeTitle, setActiveTitle] = useState("Sesi Fokus");
-  const [isFinished, setIsFinished] = useState(false);
+  const [active, setActive] = useState<Exercise | null>(null);
+  const [logVersion, setLogVersion] = useState(0);
+  const moodsQ = useQuery({ queryKey: ["moods"], queryFn: () => fetchMoods(120) });
 
-  const playCompletionSound = () => {
-    const audio = new Audio("https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3");
-    audio.volume = 0.5;
-    audio.play().catch(err => console.log("Izin audio diperlukan", err));
+  const today = dateKey(new Date());
+  const hour = new Date().getHours();
+  const todayMood = moodsQ.data?.data.find((m) => m.entry_date === today)?.mood ?? null;
+  const rec = recommend(hour, todayMood);
+  const others = EXERCISES.filter((e) => e.id !== rec.id);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const week = useMemo(() => weekSummary(readLog()), [logVersion]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const doneToday = useMemo(() => localStorage.getItem(breathKey(today)) === "1", [logVersion, today]);
+
+  const close = () => {
+    setActive(null);
+    setLogVersion((v) => v + 1);
   };
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isActive && secondsLeft > 0) {
-      interval = setInterval(() => setSecondsLeft((s) => s - 1), 1000);
-    } else if (secondsLeft === 0 && isActive) {
-      setIsActive(false);
-      setIsFinished(true);
-      playCompletionSound();
-      setTimeout(() => setIsFinished(false), 5000);
-    }
-    return () => clearInterval(interval);
-  }, [isActive, secondsLeft]);
-
-  const startExercise = (exercise: typeof recommendations[0]) => {
-    setIsActive(false);
-    setTotalTime(exercise.seconds);
-    setSecondsLeft(exercise.seconds);
-    setActiveTitle(exercise.title);
-    setIsFinished(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    setTimeout(() => setIsActive(true), 500);
-  };
-
-  const formatTime = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
-  const percentage = (secondsLeft / totalTime) * 100;
 
   return (
     <AppLayout>
-      {/* pt-28 memastikan header tidak memotong konten di mobile */}
-      <div className="max-w-5xl mx-auto w-full flex flex-col pb-16 px-4 sm:px-8 overflow-x-hidden">
-        <PageHeader title="Medical Focus" subtitle="Latihan singkat untuk menenangkan diri" />
+      <div className="max-w-3xl mx-auto w-full flex flex-col pb-16 px-4 sm:px-8">
+        <PageHeader title="Latihan Fokus" subtitle="Napas, grounding, dan relaksasi tubuh" />
 
-        {/* HERO TIMER SECTION - Diberikan padding internal lebih agar lingkaran tidak terpotong */}
-        <div className="p-8 sm:p-12 bg-gradient-to-br from-[#076653] to-[#0C342C] rounded-[36px] text-white relative overflow-hidden shadow-[0_24px_48px_-20px_rgba(7,102,83,0.6)] ring-1 ring-white/10 mb-10">
-          <div className="relative z-10 flex flex-col md:flex-row items-center gap-12">
-            
-            <div className="relative flex items-center justify-center shrink-0">
-              {/* Ukuran SVG disesuaikan agar pas di container mobile */}
-              <svg className="w-52 h-52 sm:w-64 sm:h-64 transform -rotate-90 drop-shadow-[0_0_20px_rgba(227,239,38,0.2)]">
-                <circle cx="50%" cy="50%" r="90" fill="transparent" stroke="currentColor" strokeWidth="6" className="text-white/5" />
-                <motion.circle 
-                  cx="50%" cy="50%" r="90" fill="transparent" stroke="#E3EF26" strokeWidth={10} 
-                  strokeDasharray={2 * Math.PI * 90}
-                  animate={{ strokeDashoffset: (1 - percentage / 100) * (2 * Math.PI * 90) }}
-                  transition={{ duration: 1, ease: "linear" }}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="absolute flex flex-col items-center">
-                <AnimatePresence mode="wait">
-                  {isFinished ? (
-                    <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="flex flex-col items-center text-[#E3EF26]">
-                      <BellRing className="w-10 h-10 mb-2 animate-bounce" />
-                      <span className="text-xs font-bold uppercase tracking-widest">Selesai</span>
-                    </motion.div>
-                  ) : (
-                    <motion.span key={secondsLeft} initial={{ opacity: 0.8 }} animate={{ opacity: 1 }} className="text-5xl sm:text-7xl font-black font-sans tracking-tighter text-white leading-none">
-                      {formatTime(secondsLeft)}
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-                {!isFinished && <span className="text-[10px] opacity-40 uppercase tracking-[0.3em] font-bold mt-3 text-white">Sisa Waktu</span>}
-              </div>
-              {isActive && <div className="absolute inset-0 bg-[#E3EF26]/5 blur-[70px] rounded-full animate-pulse" />}
-            </div>
-
-            <div className="flex flex-col items-center md:items-start text-center md:text-left flex-1">
-              <div className="liquid-glass px-4 py-1.5 rounded-full text-[11px] font-semibold mb-6 flex items-center gap-2 text-white">
-                 <div className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#E3EF26] animate-pulse' : 'bg-white/30'}`} /> {isActive ? "Latihan Sedang Berjalan" : "Siap Memulai"}
-              </div>
-              <h2 className="text-2xl sm:text-4xl font-bold mb-3 tracking-tight leading-tight text-white">{activeTitle}</h2>
-              <p className="text-sm leading-relaxed opacity-75 mb-8 max-w-sm text-white text-balance">Ikuti instruksi visual dan pertahankan ritme tubuh Anda hingga sinyal bunyi terdengar.</p>
-              
-              <div className="flex gap-4">
-                <button onClick={() => setIsActive(!isActive)} className={`w-16 h-16 rounded-full flex items-center justify-center transition-all active:scale-95 ${isActive ? 'bg-orange-500 shadow-orange-500/20' : 'bg-[#E3EF26] text-black shadow-[#E3EF26]/20'} shadow-lg`}>
-                  {isActive ? <Square className="w-6 h-6 fill-current" /> : <Play className="w-7 h-7 fill-current ml-1" />}
-                </button>
-                <button onClick={() => { setIsActive(false); setSecondsLeft(totalTime); setIsFinished(false); }} className="liquid-glass w-16 h-16 rounded-full flex items-center justify-center active:scale-95 transition-transform text-white">
-                   <RefreshCw className="w-6 h-6 relative z-10" />
-                </button>
-              </div>
-            </div>
+        {/* Ringkasan minggu ini */}
+        <div className="liquid-glass-card rounded-[24px] px-5 py-4 flex items-center gap-4 mb-5">
+          <div className="w-11 h-11 rounded-2xl bg-orange-500/15 flex items-center justify-center shrink-0">
+            <Flame className="w-5 h-5 text-orange-500" />
           </div>
-          <div className="absolute -top-20 -right-20 w-96 h-96 bg-[#E3EF26]/10 blur-[120px] rounded-full pointer-events-none" />
-        </div>
-
-        {/* METODE SELECTION SECTION */}
-        <div className="mb-8">
-          <h3 className="text-lg font-bold tracking-tight text-foreground mb-4 px-1">Pilih Teknik Pemulihan</h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {recommendations.map((rec, i) => (
-              <motion.div 
-                key={rec.id} 
-                initial={{ opacity: 0, y: 20 }} 
-                animate={{ opacity: 1, y: 0 }} 
-                transition={{ ...ios.smooth, delay: i * 0.07 }} 
-                whileHover={{ y: -6 }}
-                className="liquid-glass-card rounded-[30px] overflow-hidden group flex flex-col h-full"
-              >
-                <div className="h-40 overflow-hidden relative">
-                  <img src={rec.img} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" alt={rec.title} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  <div className="liquid-glass absolute bottom-4 left-4 flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-semibold text-white">
-                     <rec.icon className="w-3.5 h-3.5 text-[#E3EF26] relative z-10" /> <span className="relative z-10">{rec.duration} menit</span>
-                  </div>
-                </div>
-                <div className="p-5 flex-1 flex flex-col relative z-10">
-                  <h4 className="text-base font-semibold text-foreground mb-2">{rec.title}</h4>
-                  <p className="text-[13px] text-muted-foreground leading-relaxed mb-5 flex-1">{rec.desc}</p>
-                  <button 
-                    onClick={() => startExercise(rec)}
-                    className="liquid-glass-tint w-full py-3.5 text-white rounded-full text-sm font-semibold active:scale-95 transition-transform"
-                  >
-                     <span className="relative z-10">Mulai Latihan</span>
-                  </button>
-                </div>
-              </motion.div>
-            ))}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-foreground">
+              {week.count ? `${week.count} latihan minggu ini · ${week.minutes ? `${week.minutes} menit` : "<1 menit"}` : "Belum ada latihan minggu ini"}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {doneToday ? "✓ Ritual latihan hari ini sudah selesai" : "Satu latihan singkat sudah cukup untuk hari ini"}
+            </p>
           </div>
         </div>
-        
 
+        {/* Rekomendasi */}
+        <p className="text-xs font-semibold text-muted-foreground px-1 mb-2 flex items-center gap-1.5">
+          <Sparkles className="w-3.5 h-3.5 text-[#076653] dark:text-[#E3EF26]" /> Rekomendasi untukmu
+        </p>
+        <motion.button
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={ios.smooth}
+          whileTap={{ scale: 0.98 }}
+          onClick={() => setActive(rec)}
+          className="relative w-full text-left rounded-[32px] overflow-hidden shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)] ring-1 ring-white/20"
+        >
+          <div className="aspect-[16/11] sm:aspect-[16/8]">
+            <ExerciseCover exercise={rec} />
+          </div>
+          <div className="absolute inset-x-0 bottom-0 p-5 pt-16 bg-gradient-to-t from-black/70 via-black/35 to-transparent text-white">
+            <p className="text-[11px] font-semibold opacity-85">{reasonFor(rec, hour, todayMood)}</p>
+            <h2 className="text-2xl font-bold tracking-tight mt-0.5">{rec.title}</h2>
+            <div className="flex items-center justify-between mt-3 gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                <span className="liquid-glass rounded-full px-2.5 py-1 text-[11px] font-semibold flex items-center gap-1 [--lg-bg:rgba(255,255,255,0.15)] [--lg-bg-2:rgba(255,255,255,0.05)]">
+                  <Clock className="w-3 h-3 relative z-10" /><span className="relative z-10">{minutesLabel(rec)}</span>
+                </span>
+                {rec.benefits.map((b) => (
+                  <span key={b} className="liquid-glass rounded-full px-2.5 py-1 text-[11px] font-semibold [--lg-bg:rgba(255,255,255,0.15)] [--lg-bg-2:rgba(255,255,255,0.05)]">
+                    <span className="relative z-10">{b}</span>
+                  </span>
+                ))}
+              </div>
+              <span className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-[#0C342C]" style={{ background: rec.theme.accent }}>
+                <Play className="w-5 h-5 fill-current ml-0.5" />
+              </span>
+            </div>
+          </div>
+        </motion.button>
+
+        {/* Semua latihan */}
+        <h3 className="text-lg font-bold tracking-tight text-foreground px-1 mt-7 mb-3">Latihan lainnya</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {others.map((ex, i) => (
+            <motion.button
+              key={ex.id}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...ios.smooth, delay: 0.05 + i * 0.05 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setActive(ex)}
+              className="liquid-glass-card rounded-[26px] p-2.5 flex items-center gap-3.5 text-left"
+            >
+              <div className="w-28 h-24 rounded-[20px] overflow-hidden shrink-0 ring-1 ring-black/5">
+                <ExerciseCover exercise={ex} />
+              </div>
+              <div className="flex-1 min-w-0 pr-1">
+                <p className="font-semibold text-foreground leading-tight">{ex.title}</p>
+                <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2 leading-snug">{ex.desc}</p>
+                <div className="flex items-center gap-1.5 mt-2">
+                  <span className="text-[10px] font-semibold text-muted-foreground flex items-center gap-1">
+                    <Clock className="w-3 h-3" /> {minutesLabel(ex)}
+                  </span>
+                  <span className="text-[10px] text-muted-foreground">·</span>
+                  <span className="text-[10px] font-semibold text-[#076653] dark:text-[#E3EF26]">{ex.benefits[0]}</span>
+                </div>
+              </div>
+            </motion.button>
+          ))}
+        </div>
+
+        <p className="text-[11px] text-muted-foreground text-center px-6 pt-6 leading-relaxed">
+          Latihan ini membantu menenangkan diri, bukan pengganti perawatan medis. Hentikan jika merasa pusing.
+        </p>
       </div>
+
+      {/* Dirender ke <body> agar posisi layar penuh tidak terpengaruh animasi halaman */}
+      {createPortal(
+        <AnimatePresence>{active && <ExercisePlayer key={active.id} exercise={active} onClose={close} />}</AnimatePresence>,
+        document.body,
+      )}
     </AppLayout>
   );
 };

@@ -51,6 +51,8 @@ export type Database = {
           entry_date: string
           mood: number
           note: string | null
+          tags: string[]
+          gratitude: string | null
           created_at: string
           updated_at: string
         }
@@ -60,6 +62,8 @@ export type Database = {
           entry_date?: string
           mood: number
           note?: string | null
+          tags?: string[]
+          gratitude?: string | null
           created_at?: string
           updated_at?: string
         }

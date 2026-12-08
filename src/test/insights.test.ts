@@ -130,3 +130,40 @@ describe("latestVoiceWithin", () => {
     expect(latestVoiceWithin([voice(3, { senang: 1 })], 12, TODAY)).toBeNull();
   });
 });
+
+import { activityStreak, greetingFor, timeAgo, trackerMessage } from "@/lib/insights";
+
+describe("Nrimo Tracker helpers", () => {
+  it("streak menghitung hari berturut-turut sampai hari ini", () => {
+    const dates = new Set([dateKey(daysAgo(0)), dateKey(daysAgo(1)), dateKey(daysAgo(2)), dateKey(daysAgo(4))]);
+    expect(activityStreak(dates, TODAY)).toBe(3);
+  });
+
+  it("streak belum putus jika hari ini belum ada aktivitas", () => {
+    const dates = new Set([dateKey(daysAgo(1)), dateKey(daysAgo(2))]);
+    expect(activityStreak(dates, TODAY)).toBe(2);
+    expect(activityStreak(new Set([dateKey(daysAgo(3))]), TODAY)).toBe(0);
+  });
+
+  it("waktu relatif", () => {
+    expect(timeAgo(new Date(2026, 11, 7, 19, 30).toISOString(), TODAY)).toBe("30 menit lalu");
+    expect(timeAgo(new Date(2026, 11, 7, 17, 0).toISOString(), TODAY)).toBe("3 jam lalu");
+    expect(timeAgo(new Date(2026, 11, 6, 22, 0).toISOString(), TODAY)).toBe("kemarin");
+    expect(timeAgo(new Date(2026, 11, 3, 9, 0).toISOString(), TODAY)).toBe("4 hari lalu");
+  });
+
+  it("sapaan sesuai jam", () => {
+    expect(greetingFor(new Date(2026, 11, 7, 7)).text).toBe("Selamat pagi");
+    expect(greetingFor(new Date(2026, 11, 7, 13)).text).toBe("Selamat siang");
+    expect(greetingFor(new Date(2026, 11, 7, 16)).text).toBe("Selamat sore");
+    expect(greetingFor(new Date(2026, 11, 7, 21)).isNight).toBe(true);
+  });
+
+  it("pesan penyemangat", () => {
+    expect(trackerMessage(0, 4, false)).toMatch(/Mulai dari yang paling ringan/);
+    expect(trackerMessage(3, 4, false)).toMatch(/Tinggal 1 ritual/);
+    expect(trackerMessage(2, 4, false)).toMatch(/tinggal 2 lagi/);
+    expect(trackerMessage(4, 4, true)).toMatch(/Semua ritual selesai/);
+    expect(trackerMessage(1, 4, true)).toMatch(/terasa berat/);
+  });
+});
