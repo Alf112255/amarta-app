@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BellRing, ChevronRight, Pause, Play, RefreshCw, Square, X } from "lucide-react";
-import meadow from "@/assets/exercise/meadow.jpg";
+import meadow from "@/assets/exercise/meadow.webp";
 import ExerciseCover, { BodyFigure } from "@/components/exercise/ExerciseCover";
 import { ios } from "@/lib/motion";
 import { breathKey, dateKey } from "@/lib/insights";

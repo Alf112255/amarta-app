@@ -1,13 +1,13 @@
-import meadow from "@/assets/exercise/meadow.jpg";
+import meadow from "@/assets/exercise/meadow.webp";
 import bodyOutline from "@/assets/exercise/body-outline.png";
 import bodySilhouette from "@/assets/exercise/body-silhouette.png";
 import type { Exercise } from "@/lib/exercises";
 
 /** Bagian gambar padang rumput yang diperbesar untuk tiap latihan, agar setiap cover berbeda */
 const CROP: Record<string, { origin: string; scale: number }> = {
-  box: { origin: "80% 66%", scale: 1.35 }, // lereng bukit hijau
+  box: { origin: "80% 66%", scale: 1.2 }, // lereng bukit hijau
   "478": { origin: "25% 40%", scale: 1.15 }, // matahari di balik bukit
-  grounding: { origin: "50% 92%", scale: 1.5 }, // rumput & bunga
+  grounding: { origin: "50% 92%", scale: 1.25 }, // rumput & bunga
   bodyscan: { origin: "50% 62%", scale: 1 }, // bukit hijau
 };
 
