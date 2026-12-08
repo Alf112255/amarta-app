@@ -265,7 +265,7 @@ const ChatPage = () => {
           </main>
 
           {/* --- FIXED iOS STYLE INPUT BAR --- */}
-          <footer className="shrink-0 px-3 pt-2 pb-[110px] lg:pb-6 z-30">
+          <footer className="shrink-0 px-3 pt-2 pb-[calc(110px+env(safe-area-inset-bottom))] lg:pb-6 z-30">
             <div className="liquid-glass rounded-[28px] p-1.5 flex gap-2 items-end max-w-2xl mx-auto">
               <div className="flex-1 relative z-10">
                 <textarea
