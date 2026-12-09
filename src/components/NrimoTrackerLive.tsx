@@ -68,7 +68,7 @@ const NrimoTrackerLive = () => {
       onRequestWeather={weather.request}
       rituals={rituals}
       streak={data.streak}
-      todayMood={data.moodToday ? { emoji: MOODS[data.moodToday.mood].emoji, label: MOODS[data.moodToday.mood].label } : null}
+      todayMood={data.moodToday ? { mood: data.moodToday.mood, label: MOODS[data.moodToday.mood].label } : null}
       lastVoice={data.lastVoice}
       last7={data.last7}
       message={trackerMessage(doneCount, rituals.length, data.concern)}

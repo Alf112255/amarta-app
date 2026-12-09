@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
-import { Check, ChevronRight, Flame, Loader2, MapPin } from "lucide-react";
+import { ChevronRight, Loader2, MapPin } from "lucide-react";
 import { ios } from "@/lib/motion";
 import { weatherKind, type WeatherState } from "@/lib/weather";
 import GlassWeatherIcon from "@/components/GlassWeatherIcon";
+import GlassIcon, { GlassMood } from "@/components/GlassIcon";
 
 export type Ritual = { key: string; label: string; emoji: string; done: boolean; onClick?: () => void };
 
@@ -13,7 +14,7 @@ export type NrimoTrackerProps = {
   onRequestWeather?: () => void;
   rituals: Ritual[];
   streak: number;
-  todayMood: { emoji: string; label: string } | null;
+  todayMood: { mood: number; label: string } | null;
   lastVoice: { label: string; ago: string } | null;
   last7: (number | null)[]; // skor harian 0..100, urut lama -> baru
   message: string;
@@ -83,9 +84,17 @@ const Sparkline = ({ values }: { values: (number | null)[] }) => {
   );
 };
 
+/** Ikon 3D kaca untuk ritual harian (cadangan: emoji bawaan ritual). */
+const RITUAL_ICON: Record<string, React.ReactNode> = {
+  mood: <GlassMood mood={0} size={22} />,
+  voice: <GlassIcon kind="mic" size={22} />,
+  breath: <GlassIcon kind="breath" size={22} />,
+  chat: <GlassIcon kind="chat" size={22} />,
+};
+
 const StatChip = ({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) => (
   <div className="liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] rounded-2xl px-3 py-2 flex items-center gap-2.5 text-white min-w-0">
-    <span className="relative z-10 text-lg leading-none shrink-0">{icon}</span>
+    <span className="relative z-10 leading-none shrink-0 flex">{icon}</span>
     <div className="relative z-10 min-w-0">
       <p className="text-[9px] uppercase tracking-wide opacity-70 leading-none">{label}</p>
       <p className="text-[12px] font-semibold leading-tight mt-1 truncate">{value}</p>
@@ -144,9 +153,9 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
       <div className="relative z-10 flex items-center gap-4 mt-5">
         <RitualRing done={done} total={props.rituals.length} />
         <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <StatChip icon={<Flame className="w-4 h-4 text-orange-300" />} label="Streak" value={props.streak ? `${props.streak} hari berturut-turut` : "Mulai hari ini"} />
-          <StatChip icon={props.todayMood?.emoji ?? "🙂"} label="Mood hari ini" value={props.todayMood?.label ?? "Belum dicatat"} />
-          <StatChip icon="🎙️" label="Suara terakhir" value={props.lastVoice ? `${props.lastVoice.label} · ${props.lastVoice.ago}` : "Belum ada rekaman"} />
+          <StatChip icon={<GlassIcon kind="flame" size={24} />} label="Streak" value={props.streak ? `${props.streak} hari berturut-turut` : "Mulai hari ini"} />
+          <StatChip icon={props.todayMood ? <GlassMood mood={props.todayMood.mood} size={24} /> : <GlassMood mood={1} size={24} className="opacity-60 grayscale-[40%]" />} label="Mood hari ini" value={props.todayMood?.label ?? "Belum dicatat"} />
+          <StatChip icon={<GlassIcon kind="mic" size={24} />} label="Suara terakhir" value={props.lastVoice ? `${props.lastVoice.label} · ${props.lastVoice.ago}` : "Belum ada rekaman"} />
         </div>
       </div>
 
@@ -175,8 +184,8 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
                 : "liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] text-white"
             }`}
           >
-            <span className="relative z-10 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-sm bg-white/25">
-              {r.done ? <Check className="w-3.5 h-3.5" strokeWidth={3} /> : r.emoji}
+            <span className="relative z-10 w-6 h-6 flex items-center justify-center shrink-0">
+              {r.done ? <GlassIcon kind="check" size={22} /> : (RITUAL_ICON[r.key] ?? <span className="text-sm">{r.emoji}</span>)}
             </span>
             <span className="relative z-10 text-[12px] font-semibold leading-tight">
               {r.label}
