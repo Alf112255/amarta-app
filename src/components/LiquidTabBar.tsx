@@ -1,25 +1,12 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useSpring,
-  useTransform,
-  useVelocity,
-} from "framer-motion";
+import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
+import { useLiquidDrop } from "@/lib/liquidDrop";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
-
-/**
- * Posisi indikator terakhir disimpan di luar komponen. Setiap halaman memasang
- * ulang layout, jadi tanpa ini indikator akan "loncat". Dengan ini indikator
- * meluncur halus dari tab sebelumnya ke tab yang baru.
- */
-let lastIndex: number | null = null;
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
@@ -46,29 +33,28 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const [dragging, setDragging] = useState(false);
   const [hoverIndex, setHoverIndex] = useState(activeIndex);
 
-  const x = useMotionValue(0);
-
-  // Efek "jelly": lensa sedikit memanjang mengikuti kecepatan geser
-  const vx = useVelocity(x);
-  const stretch = useSpring(useTransform(vx, (v) => 1 + Math.min(Math.abs(v) / 4000, 0.18)), { stiffness: 500, damping: 30 });
-  const squash = useTransform(stretch, (s) => 1 - (s - 1) * 0.5);
+  // Lensa elastis seperti tetes air: molor saat meluncur, gepeng & memantul saat menempel.
+  // Keadaannya disimpan di luar komponen (layout dipasang ulang tiap halaman) -> tetap mulus.
+  const widthRef = useRef(0);
+  const drop = useLiquidDrop("tabbar", () => widthRef.current);
 
   const measure = () => {
     positions.current = itemRefs.current.map((el) => el?.offsetLeft ?? 0);
-    setItemWidth(itemRefs.current[0]?.offsetWidth ?? 0);
+    widthRef.current = itemRefs.current[0]?.offsetWidth ?? 0;
+    setItemWidth(widthRef.current);
   };
 
   useLayoutEffect(() => {
+    const first = positions.current.length === 0;
     measure();
-    const target = activeIndex >= 0 ? activeIndex : 0;
-    const from = lastIndex ?? target;
-    x.set(positions.current[from] ?? 0);
-    if (from !== target) animate(x, positions.current[target], ios.bouncy);
-    if (activeIndex >= 0) lastIndex = activeIndex;
+    const target = positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0;
+    if (first && !drop.ready) drop.jump(target);
+    else if (first) drop.resume(target); // lanjutkan luncuran dari halaman sebelumnya
+    else if (!pointer.current && Math.abs(drop.target - target) > 1) drop.glide(target);
 
     const onResize = () => {
       measure();
-      x.set(positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0);
+      drop.jump(positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -114,8 +100,9 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     pointer.current = { id: e.pointerId, startX: e.clientX, moved: false, downIndex: nearestIndex(target) };
     setDragging(true);
     updateHover(target);
-    // Lensa langsung "melompat" ke bawah jari dengan pegas
-    animate(x, target, ios.snappy);
+    // Lensa langsung mengalir ke bawah jari
+    drop.setHold(true);
+    drop.glide(target);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -124,8 +111,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     if (!p.moved && Math.abs(e.clientX - p.startX) < 4) return;
     p.moved = true;
     const pos = fingerToX(e.clientX);
-    x.stop();
-    x.set(pos);
+    drop.glide(pos);
     updateHover(pos);
   };
 
@@ -136,12 +122,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     setDragging(false);
 
     // Ketukan biasa: pakai tab di bawah jari; geser: pakai tab terdekat dari lensa
-    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(x.get()) : p.downIndex;
+    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(drop.target) : p.downIndex;
     setHoverIndex(idx);
-    animate(x, positions.current[idx], { ...ios.bouncy, velocity: vx.get() });
+    drop.setHold(false);
+    drop.glide(positions.current[idx]);
 
     if (!cancelled && idx !== activeIndex) {
-      lastIndex = idx;
       navigate(items[idx].path);
     }
   };
@@ -166,7 +152,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
           aria-hidden
           className="absolute top-2 bottom-2 left-0 pointer-events-none"
           // Saat digeser, lensa naik di atas ikon sehingga ikon di bawahnya ikut terbiaskan (seperti iOS 26)
-          style={{ x, width: itemWidth, scaleX: stretch, scaleY: squash, zIndex: dragging ? 20 : 0 }}
+          style={{ x: drop.pos, width: itemWidth, scaleX: drop.main, scaleY: drop.cross, originX: 0, zIndex: dragging ? 20 : 0 }}
           initial={false}
           animate={{ opacity: hasActive ? 1 : 0 }}
           transition={ios.snappy}
@@ -207,7 +193,6 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
             // Klik mouse/sentuh ditangani oleh gestur di <nav>; ini untuk keyboard (Enter/Spasi)
             onClick={(e) => {
               if (e.detail === 0 && i !== activeIndex) {
-                lastIndex = i;
                 navigate(item.path);
               }
             }}

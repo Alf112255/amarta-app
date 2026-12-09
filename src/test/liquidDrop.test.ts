@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { dropScale, stepDrop } from "@/lib/liquidDrop";
+
+const simulate = (dist: number, size = 40) => {
+  const s = { target: dist, a: 0, b: 0, va: 0, vb: 0 };
+  let maxMain = 1;
+  let minMain = 1;
+  let frames = 0;
+  let settled = false;
+  while (!settled && frames < 600) {
+    settled = stepDrop(s, 1 / 60);
+    const { main } = dropScale(s.a, s.b, size);
+    maxMain = Math.max(maxMain, main);
+    minMain = Math.min(minMain, main);
+    frames++;
+  }
+  return { s, maxMain, minMain, ms: (frames * 1000) / 60, settled };
+};
+
+describe("liquidDrop", () => {
+  it("memanjang saat meluncur, gepeng saat mendarat, lalu diam di tujuan", () => {
+    const r = simulate(126);
+    expect(r.settled).toBe(true);
+    expect(r.s.a).toBeCloseTo(126, 0);
+    expect(r.maxMain).toBeGreaterThan(1.3);
+    expect(r.maxMain).toBeLessThan(2);
+    expect(r.minMain).toBeLessThan(1);
+    expect(r.ms).toBeLessThan(900);
+  });
+
+  it("bekerja ke dua arah dan tidak molor berlebihan pada lompatan jauh", () => {
+    const r = simulate(-295);
+    expect(r.settled).toBe(true);
+    expect(r.s.b).toBeCloseTo(-295, 0);
+    expect(r.maxMain).toBeLessThan(2.6);
+  });
+
+  it("menjaga volume: memanjang -> menyempit, memendek -> menggembung (dibatasi)", () => {
+    expect(dropScale(0, 20, 40).cross).toBeCloseTo(1 / Math.sqrt(1.5), 2);
+    expect(dropScale(0, 80, 40).cross).toBe(0.82);
+    expect(dropScale(0, -20, 40).cross).toBe(1.1);
+    expect(dropScale(0, -20, 40).offset).toBe(-10);
+  });
+});
