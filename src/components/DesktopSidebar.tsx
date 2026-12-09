@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from "framer-motion";
+import { motion, useMotionValue } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -37,6 +37,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
 const ALL = GROUPS.flatMap((g) => g.items);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
+// Sidebar dipasang ulang di setiap halaman, jadi keadaan fisika lensa disimpan di luar
+// komponen agar gerakannya berlanjut mulus saat berpindah halaman.
+const SIM = { ready: false, target: 0, top: 0, bot: 0, vt: 0, vb: 0, raf: 0, last: 0 };
+
 /**
  * Daftar menu dengan satu lensa Liquid Glass: saat berpindah menu (diklik atau digeser dengan
  * mouse) lensa berubah jadi kaca bening yang membiaskan teks di bawahnya, memanjang mengikuti
@@ -59,10 +63,79 @@ const SidebarNav = () => {
   const [dragging, setDragging] = useState(false);
   const [hoverIndex, setHoverIndex] = useState(activeIndex);
 
-  const y = useMotionValue(0);
-  const vy = useVelocity(y);
-  const stretch = useSpring(useTransform(vy, (v) => 1 + Math.min(Math.abs(v) / 3500, 0.22)), { stiffness: 500, damping: 30 });
-  const squash = useTransform(stretch, (s) => 1 - (s - 1) * 0.35);
+  // ---- Fisika "tetes air": tepi depan & belakang lensa punya pegas sendiri.
+  // Tepi depan melesat duluan, tepi belakang menyusul lebih lambat & lebih kenyal,
+  // sehingga lensa memanjang saat bergerak lalu memantul-mantul (wobble) saat berhenti.
+  // Lebarnya mengikuti volume tetap: memanjang -> menyempit, memendek -> menggembung.
+  const y = useMotionValue(0); // posisi atas lensa
+  const scaleY = useMotionValue(1);
+  const scaleX = useMotionValue(1);
+  const sim = useRef(SIM);
+  const heightRef = useRef(0);
+
+  const render = () => {
+    const st = sim.current;
+    const h = heightRef.current || 1;
+    const sy = Math.max(0.78, (st.bot - st.top + h) / h);
+    // saat memendek, pusatkan agar lensa "gepeng" di tempat, bukan menyusut ke atas
+    y.set(st.top + Math.min(0, st.bot - st.top) / 2);
+    scaleY.set(sy);
+    scaleX.set(clamp(1 / Math.sqrt(sy), 0.82, 1.1));
+  };
+
+  const step = (now: number) => {
+    const st = sim.current;
+    const dt = Math.min(0.032, (now - (st.last || now)) / 1000) || 1 / 60;
+    st.last = now;
+    const dir = Math.sign(st.target - (st.top + st.bot) / 2);
+    // tepi depan: kaku & cepat; tepi belakang: lunak & kenyal
+    const lead = { k: 700, c: 34 };
+    const trail = { k: 280, c: 14 };
+    const topP = dir < 0 ? lead : trail;
+    const botP = dir < 0 ? trail : lead;
+    // tegangan permukaan + kekentalan: menahan kedua tepi agar tidak terlalu molor
+    const tension = 120 * (st.bot - st.top) + 10 * (st.vb - st.vt);
+    st.vt += (topP.k * (st.target - st.top) - topP.c * st.vt + tension) * dt;
+    st.vb += (botP.k * (st.target - st.bot) - botP.c * st.vb - tension) * dt;
+    st.top += st.vt * dt;
+    st.bot += st.vb * dt;
+    render();
+    const settled =
+      Math.abs(st.target - st.top) < 0.3 && Math.abs(st.target - st.bot) < 0.3 && Math.abs(st.vt) < 4 && Math.abs(st.vb) < 4;
+    if (settled && !pointer.current?.moved) {
+      st.top = st.bot = st.target;
+      st.vt = st.vb = 0;
+      render();
+      st.raf = 0;
+      setMoving(false);
+      return;
+    }
+    st.raf = requestAnimationFrame(step);
+  };
+
+  const run = () => {
+    const st = sim.current;
+    if (!st.raf) {
+      st.last = 0;
+      st.raf = requestAnimationFrame(step);
+    }
+  };
+
+  const jumpTo = (to: number) => {
+    const st = sim.current;
+    cancelAnimationFrame(st.raf);
+    Object.assign(st, { ready: true, target: to, top: to, bot: to, vt: 0, vb: 0, raf: 0 });
+    render();
+  };
+
+  // useLayoutEffect: dibersihkan sebelum sidebar halaman baru melanjutkan gerakan
+  useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(SIM.raf);
+      SIM.raf = 0;
+    },
+    [],
+  );
 
   const measure = () => {
     const nav = navRef.current;
@@ -73,13 +146,15 @@ const SidebarNav = () => {
     const first = itemRefs.current[0];
     if (first) {
       const r = first.getBoundingClientRect();
+      heightRef.current = first.offsetHeight;
       setBox({ left: r.left - left, width: first.offsetWidth, height: first.offsetHeight });
     }
   };
 
-  const glide = (to: number, velocity = 0) => {
+  const glide = (to: number) => {
     setMoving(true);
-    animate(y, to, { ...ios.bouncy, velocity, onComplete: () => setMoving(false) });
+    sim.current.target = to;
+    run();
   };
 
   useLayoutEffect(() => {
@@ -88,11 +163,15 @@ const SidebarNav = () => {
     if (activeIndex < 0) return;
     setHoverIndex(activeIndex);
     const target = positions.current[activeIndex];
-    if (first || pointer.current) y.set(target);
-    else if (Math.abs(y.get() - target) > 1) glide(target);
+    if (first && !SIM.ready) jumpTo(target);
+    else if (first) {
+      // lanjutkan gerakan dari halaman sebelumnya
+      render();
+      if (Math.abs(SIM.target - target) > 1 || SIM.vt || SIM.vb || SIM.top !== target) glide(target);
+    } else if (!pointer.current && Math.abs(sim.current.target - target) > 1) glide(target);
     const onResize = () => {
       measure();
-      y.set(positions.current[activeIndex] ?? 0);
+      jumpTo(positions.current[activeIndex] ?? 0);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -136,8 +215,9 @@ const SidebarNav = () => {
       setMoving(true);
     }
     const pos = pointerToY(e.clientY);
-    y.stop();
-    y.set(pos);
+    // Tepi lensa mengejar kursor dengan pegasnya masing-masing -> lensa molor seperti air
+    sim.current.target = pos;
+    run();
     setHoverIndex(nearestIndex(pos));
   };
 
@@ -146,9 +226,9 @@ const SidebarNav = () => {
     if (!p || p.id !== e.pointerId) return;
     pointer.current = null;
     setDragging(false);
-    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(y.get()) : p.downIndex;
+    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(sim.current.target) : p.downIndex;
     setHoverIndex(idx);
-    glide(positions.current[idx], vy.get());
+    glide(positions.current[idx]);
     if (!cancelled && idx !== activeIndex) navigate(ALL[idx].path);
   };
 
@@ -171,7 +251,7 @@ const SidebarNav = () => {
           aria-hidden
           className="absolute top-0 pointer-events-none"
           // Saat bergerak, lensa naik di atas teks sehingga teks di bawahnya ikut terbiaskan
-          style={{ y, left: box.left, width: box.width, height: box.height, scaleY: stretch, scaleX: squash, zIndex: 0 }}
+          style={{ y, left: box.left, width: box.width, height: box.height, scaleY, scaleX, originY: 0, zIndex: 0 }}
         >
           <motion.div className="absolute inset-0 rounded-2xl" animate={{ scale: dragging ? 1.06 : 1 }} transition={ios.bouncy}>
             {/* Warna aktif berkilau seperti kaca hijau */}
