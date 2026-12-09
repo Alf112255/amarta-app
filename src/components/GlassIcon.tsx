@@ -23,7 +23,7 @@ type FrostedProps = {
 };
 
 /** Kaca buram berwarna yang berpendar: cahaya warna di sekelilingnya, isi setengah bening, tepi putih bercahaya. */
-export function Frosted({ uid, glow, front, glyph, tint = 0.62 }: FrostedProps) {
+export function Frosted({ uid, glow, front, glyph, tint = 0.36 }: FrostedProps) {
   const id = (s: string) => `${uid}-${s}`;
   const url = (s: string) => `url(#${id(s)})`;
   const draw = (fill: string, extra?: Record<string, unknown>) =>
@@ -42,8 +42,8 @@ export function Frosted({ uid, glow, front, glyph, tint = 0.62 }: FrostedProps) 
           <stop offset="1" stopColor={glow[1]} />
         </linearGradient>
         <linearGradient id={id("glass")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.6" />
-          <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.18" />
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
+          <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.2" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.06" />
         </linearGradient>
         <linearGradient id={id("rim")} x1="0" y1="0" x2="1" y2="1">
@@ -63,7 +63,7 @@ export function Frosted({ uid, glow, front, glyph, tint = 0.62 }: FrostedProps) 
       </defs>
 
       {/* cahaya berpendar dengan warna kacanya sendiri */}
-      <g opacity="0.6" filter={url("glow")}>
+      <g opacity="0.38" filter={url("glow")}>
         {draw(glow[1])}
       </g>
 
@@ -73,7 +73,7 @@ export function Frosted({ uid, glow, front, glyph, tint = 0.62 }: FrostedProps) 
         <rect x="-16" y="-16" width="96" height="96" fill={url("glass")} />
         {/* cahaya lembut di dalam kaca (kiri atas) & sedikit gelap di kanan bawah */}
         <ellipse cx="20" cy="17" rx="19" ry="11" transform="rotate(-30 20 17)" fill="#fff" opacity="0.4" filter={url("soft")} />
-        <ellipse cx="46" cy="50" rx="20" ry="10" transform="rotate(-30 46 50)" fill={glow[1]} opacity="0.35" filter={url("soft")} />
+        <ellipse cx="46" cy="50" rx="20" ry="10" transform="rotate(-30 46 50)" fill={glow[1]} opacity="0.2" filter={url("soft")} />
       </g>
 
       {/* tepi kaca bercahaya */}
@@ -249,7 +249,7 @@ export function GlassMood({ mood, size = 28, className, title }: { mood: number;
         uid={uid}
         glow={style.glow}
         front={[{ d: "M30 12 A22 22 0 1 1 29.99 12 Z" }]}
-        tint={0.7}
+        tint={0.44}
         glyph={style.face(style.ink)}
       />
     </Svg>

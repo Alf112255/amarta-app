@@ -215,7 +215,7 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
 
       {/* tanpa matahari/bulan: awan sendiri berpendar lembut dengan warna cuacanya */}
       {glow && (
-        <g transform={`translate(0 ${cloudShift})`} opacity="0.55" filter={url("glowBlur")}>
+        <g transform={`translate(0 ${cloudShift})`} opacity="0.38" filter={url("glowBlur")}>
           <path d={CLOUD} fill={glow[1]} />
         </g>
       )}
@@ -231,7 +231,7 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
             {sunBehind || moonBehind ? (
               <circle cx={orb.x} cy={orb.y} r={orb.r * 1.15} fill={sunBehind ? url("sun") : url("moon")} opacity="0.95" filter={url("frost")} />
             ) : (
-              glow && <rect x="0" y="0" width="64" height="64" fill={url("glowOrb")} opacity="0.6" />
+              glow && <rect x="0" y="0" width="64" height="64" fill={url("glowOrb")} opacity="0.38" />
             )}
           </g>
           <path d={CLOUD} fill={url("cloud")} />
