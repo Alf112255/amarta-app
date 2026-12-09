@@ -108,7 +108,7 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
   // (pergeseran lensa cembung terbesar = setengah ukuran × magnify; harus muat dalam skala peta)
   const zoom = Math.max(0, Math.min(0.25, p.magnify ?? 0));
   const rainbow = Math.max(0, Math.min(1, p.rainbow ?? 0));
-  const bandW = Math.max(3, Math.min(9, depth * 0.55)); // lebar pita pelangi (px)
+  const bandW = Math.max(2.5, Math.min(6, depth * 0.4)); // lebar pita pelangi (px)
   const a = (p.lightAngle * Math.PI) / 180;
   const lx = Math.cos(a);
   const ly = Math.sin(a);
@@ -288,7 +288,7 @@ type HookOptions = {
  */
 export function useLiquidRefraction<T extends HTMLElement>(
   ref: RefObject<T>,
-  { radius, bezel = 18, scale = 46, blur = 3, dispersion = 0, lightAngle = -45, lightIntensity = 0.85, magnify = 0, rainbow = 0.4 }: HookOptions,
+  { radius, bezel = 18, scale = 46, blur = 3, dispersion = 0, lightAngle = -45, lightIntensity = 0.85, magnify = 0, rainbow = 0.16 }: HookOptions,
 ): CSSProperties {
   const [id, setId] = useState<string | null>(null);
   const current = useRef<{ id: string; key: string } | null>(null);
