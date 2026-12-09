@@ -256,6 +256,7 @@ export function useLiquidRefraction<T extends HTMLElement>(
       const next = acquireGlassFilter(w, h, params);
       if (current.current) releaseGlassFilter(current.current.id);
       current.current = { id: next, key };
+      el.setAttribute("data-lg-on", ""); // ikut lapisan bening (index.css)
       setId(next);
     };
     apply();
@@ -263,6 +264,7 @@ export function useLiquidRefraction<T extends HTMLElement>(
     ro.observe(el);
     return () => {
       ro.disconnect();
+      el.removeAttribute("data-lg-on");
       if (current.current) releaseGlassFilter(current.current.id);
       current.current = null;
     };

@@ -312,28 +312,32 @@
      diberikan oleh pembiasan, dispersi & kilau tepi, jadi lapisannya dibuat lebih bening
      (lebih "cair", tidak lagi seperti kaca es). Nilai khusus per elemen tetap menang. */
   :where(.lg-refract) .liquid-glass:where([data-lg-on]) {
+    --lg-bg: rgba(255, 255, 255, 0.03);
+    --lg-bg-2: rgba(255, 255, 255, 0);
+  }
+  :where(.lg-refract) .liquid-glass-card:where([data-lg-on]) {
     --lg-bg: rgba(255, 255, 255, 0.1);
     --lg-bg-2: rgba(255, 255, 255, 0.03);
   }
-  :where(.lg-refract) .liquid-glass-card:where([data-lg-on]) {
-    --lg-bg: rgba(255, 255, 255, 0.3);
-    --lg-bg-2: rgba(255, 255, 255, 0.16);
-  }
   :where(.lg-refract) .liquid-glass-thick:where([data-lg-on]) {
-    --lg-bg: rgba(255, 255, 255, 0.4);
-    --lg-bg-2: rgba(255, 255, 255, 0.26);
+    --lg-bg: rgba(255, 255, 255, 0.2);
+    --lg-bg-2: rgba(255, 255, 255, 0.1);
   }
   :where(.lg-refract).dark .liquid-glass:where([data-lg-on]) {
-    --lg-bg: rgba(60, 60, 67, 0.18);
-    --lg-bg-2: rgba(28, 28, 30, 0.1);
+    --lg-bg: rgba(18, 18, 20, 0.08);
+    --lg-bg-2: rgba(18, 18, 20, 0.02);
   }
   :where(.lg-refract).dark .liquid-glass-card:where([data-lg-on]) {
-    --lg-bg: rgba(52, 58, 60, 0.32);
-    --lg-bg-2: rgba(28, 32, 34, 0.26);
+    --lg-bg: rgba(18, 20, 22, 0.16);
+    --lg-bg-2: rgba(18, 20, 22, 0.08);
   }
   :where(.lg-refract).dark .liquid-glass-thick:where([data-lg-on]) {
-    --lg-bg: rgba(36, 36, 40, 0.55);
-    --lg-bg-2: rgba(22, 22, 24, 0.45);
+    --lg-bg: rgba(22, 22, 24, 0.34);
+    --lg-bg-2: rgba(22, 22, 24, 0.24);
+  }
+  /* Kilau susu di dalam kaca dikurangi: kaca bening iOS hanya bercahaya di tepinya */
+  :where(.lg-refract) :is(.liquid-glass, .liquid-glass-card, .liquid-glass-thick):where([data-lg-on])::after {
+    opacity: 0.22;
   }
 }
 

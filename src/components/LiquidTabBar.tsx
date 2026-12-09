@@ -23,7 +23,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
-  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 24, scale: 60, blur: 3.5 });
+  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 26, scale: 70, blur: 1, lightIntensity: 1 });
   const lensGlass = useLiquidRefraction(lensRef, { radius: 22, bezel: 18, scale: 44, blur: 0.8, dispersion: 0.45, lightIntensity: 1 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
