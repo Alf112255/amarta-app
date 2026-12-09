@@ -47,10 +47,23 @@ export type GlassParams = {
   saturation?: number;
   /** efek lensa cembung: latar di tengah kaca diperbesar (0–0.2), seperti kontrol kaca iOS */
   magnify?: number;
+  /** pita pelangi tipis di tepi (cahaya terurai seperti prisma), 0–1 */
+  rainbow?: number;
 };
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 const clampByte = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+/** Warna spektrum untuk posisi 0..1 (merah -> kuning -> hijau -> sian -> biru -> ungu). */
+export function spectrum(u: number): [number, number, number] {
+  const h = Math.max(0, Math.min(1, u)) * 280; // derajat hue, berhenti di ungu
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return 0.5 - 0.5 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+  };
+  // saturasi penuh, kecerahan 0.5 (hsl) lalu dicerahkan sedikit agar tampak seperti cahaya
+  return [f(0), f(8), f(4)].map((c) => Math.min(1, c * 0.85 + 0.25)) as [number, number, number];
+}
 
 /** Jarak bertanda ke tepi persegi membulat & arah normalnya (menuju tepi terdekat). */
 function sdf(x: number, y: number, hw: number, hh: number, rad: number) {
@@ -94,6 +107,8 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
   const maxShift = (p.refraction * (1 + Math.max(0, Math.min(1, p.dispersion)) * 0.5)) / 2;
   // (pergeseran lensa cembung terbesar = setengah ukuran × magnify; harus muat dalam skala peta)
   const zoom = Math.max(0, Math.min(0.25, p.magnify ?? 0));
+  const rainbow = Math.max(0, Math.min(1, p.rainbow ?? 0));
+  const bandW = Math.max(3, Math.min(9, depth * 0.55)); // lebar pita pelangi (px)
   const a = (p.lightAngle * Math.PI) / 180;
   const lx = Math.cos(a);
   const ly = Math.sin(a);
@@ -104,6 +119,9 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
       const i = (y * w + x) * 4;
       let mag = 0;
       let light = 0;
+      let cr = 1;
+      let cg = 1;
+      let cb = 1;
       if (inside >= 0 && inside < depth) {
         const t = 1 - inside / depth; // 1 di tepi -> 0 di dalam
         // Pembiasan: kuat di tepi, halus ke dalam. Dibatasi jarak ke tepi agar tidak mengambil
@@ -118,6 +136,22 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
         light = rim * (Math.max(0, facing) ** 1.6 + 0.35 * Math.max(0, -facing) ** 1.6);
         // garis tepi tipis yang selalu sedikit bercahaya (seperti tepi kaca asli)
         if (inside < 1.2) light = Math.max(light, 0.32);
+        // Pita pelangi tipis tepat di dalam tepi: merah di luar -> ungu di dalam, paling terang
+        // di sisi yang terkena cahaya & sisi seberangnya (seperti dispersi pada kaca iOS)
+        if (rainbow && inside >= 0.6 && inside < bandW) {
+          const u = (inside - 0.6) / (bandW - 0.6);
+          const bell = Math.sin(Math.PI * u);
+          const lit = 0.12 + 0.88 * Math.abs(facing) ** 1.5;
+          const k = rainbow * bell * lit;
+          if (k > 0.02) {
+            const [r, g, b] = spectrum(u);
+            const total = light + k;
+            cr = (light + k * r) / total;
+            cg = (light + k * g) / total;
+            cb = (light + k * b) / total;
+            light = Math.min(1, total);
+          }
+        }
       }
       // Lensa cembung: ambil latar sedikit lebih dekat ke pusat -> isi kaca tampak diperbesar
       let sx = nx * mag;
@@ -130,7 +164,9 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
       dimg.data[i + 1] = clampByte(128 + sy * 127);
       dimg.data[i + 2] = 128;
       dimg.data[i + 3] = 255;
-      simg.data[i] = simg.data[i + 1] = simg.data[i + 2] = 255;
+      simg.data[i] = clampByte(cr * 255);
+      simg.data[i + 1] = clampByte(cg * 255);
+      simg.data[i + 2] = clampByte(cb * 255);
       simg.data[i + 3] = Math.round(Math.min(1, light * p.lightIntensity) * 235);
     }
   }
@@ -185,7 +221,7 @@ const filters = new Map<string, Entry>();
 let seq = 0;
 
 const keyOf = (w: number, h: number, p: GlassParams) =>
-  [w, h, p.radius, p.depth, p.refraction, p.dispersion, p.frost, p.lightAngle, p.lightIntensity, p.saturation ?? "", p.magnify ?? 0].join("|");
+  [w, h, p.radius, p.depth, p.refraction, p.dispersion, p.frost, p.lightAngle, p.lightIntensity, p.saturation ?? "", p.magnify ?? 0, p.rainbow ?? 0].join("|");
 
 /** Ambil (atau buat) filter untuk ukuran & pengaturan ini. Kembalikan id-nya. */
 export function acquireGlassFilter(w: number, h: number, p: GlassParams): string {
@@ -241,6 +277,8 @@ type HookOptions = {
   lightIntensity?: number;
   /** lensa cembung (0–0.2) */
   magnify?: number;
+  /** pita pelangi di tepi (0–1) */
+  rainbow?: number;
 };
 
 /**
@@ -250,7 +288,7 @@ type HookOptions = {
  */
 export function useLiquidRefraction<T extends HTMLElement>(
   ref: RefObject<T>,
-  { radius, bezel = 18, scale = 46, blur = 3, dispersion = 0, lightAngle = -45, lightIntensity = 0.85, magnify = 0 }: HookOptions,
+  { radius, bezel = 18, scale = 46, blur = 3, dispersion = 0, lightAngle = -45, lightIntensity = 0.85, magnify = 0, rainbow = 0.4 }: HookOptions,
 ): CSSProperties {
   const [id, setId] = useState<string | null>(null);
   const current = useRef<{ id: string; key: string } | null>(null);
@@ -263,7 +301,7 @@ export function useLiquidRefraction<T extends HTMLElement>(
   useEffect(() => {
     const el = ref.current;
     if (!el || !supportsRefraction()) return;
-    const params: GlassParams = { radius, depth: bezel, refraction: scale, dispersion, frost: blur, lightAngle, lightIntensity, magnify };
+    const params: GlassParams = { radius, depth: bezel, refraction: scale, dispersion, frost: blur, lightAngle, lightIntensity, magnify, rainbow };
     const apply = () => {
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
@@ -285,7 +323,7 @@ export function useLiquidRefraction<T extends HTMLElement>(
       if (current.current) releaseGlassFilter(current.current.id);
       current.current = null;
     };
-  }, [ref, radius, bezel, scale, blur, dispersion, lightAngle, lightIntensity, magnify]);
+  }, [ref, radius, bezel, scale, blur, dispersion, lightAngle, lightIntensity, magnify, rainbow]);
 
   if (!id) return {};
   const value = `${glassValue(id)} brightness(1.05)`;

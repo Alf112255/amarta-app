@@ -15,13 +15,13 @@ type Preset = Omit<GlassParams, "radius">;
 export const GLASS_PRESETS: Record<string, Preset> = {
   // Kontrol (tombol, pil, header): kaca bening ala iOS 26 "clear" — hampir tanpa buram,
   // bentuknya datang dari lengkungan tepi & kilau cahaya
-  "liquid-glass": { lightAngle: -45, lightIntensity: 1, refraction: 44, depth: 12, dispersion: 0.35, frost: 0.6, magnify: 0.07 },
+  "liquid-glass": { lightAngle: -45, lightIntensity: 1, refraction: 44, depth: 12, dispersion: 0.35, frost: 0.6, magnify: 0.07, rainbow: 0.38 },
   // Panel besar (sidebar, dialog, notifikasi): sedikit buram agar teks panjang tetap nyaman dibaca
-  "liquid-glass-thick": { lightAngle: -45, lightIntensity: 0.95, refraction: 52, depth: 18, dispersion: 0.3, frost: 2.5 },
+  "liquid-glass-thick": { lightAngle: -45, lightIntensity: 0.95, refraction: 52, depth: 18, dispersion: 0.3, frost: 2.5, rainbow: 0.25 },
   // Kartu konten
-  "liquid-glass-card": { lightAngle: -45, lightIntensity: 0.9, refraction: 48, depth: 16, dispersion: 0.25, frost: 1.5 },
+  "liquid-glass-card": { lightAngle: -45, lightIntensity: 0.9, refraction: 48, depth: 16, dispersion: 0.25, frost: 1.5, rainbow: 0.3 },
   // Kaca berwarna (tombol utama)
-  "liquid-glass-tint": { lightAngle: -45, lightIntensity: 1, refraction: 36, depth: 12, dispersion: 0.2, frost: 0.8, magnify: 0.05 },
+  "liquid-glass-tint": { lightAngle: -45, lightIntensity: 1, refraction: 36, depth: 12, dispersion: 0.2, frost: 0.8, magnify: 0.05, rainbow: 0.32 },
 };
 
 const CLASSES = Object.keys(GLASS_PRESETS);
