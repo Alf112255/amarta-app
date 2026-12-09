@@ -52,7 +52,7 @@ const SidebarNav = () => {
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startY: number; moved: boolean; downIndex: number } | null>(null);
-  const lensGlass = useLiquidRefraction(lensRef, { radius: 16, bezel: 14, scale: 30, blur: 0.6 });
+  const lensGlass = useLiquidRefraction(lensRef, { radius: 16, bezel: 14, scale: 34, blur: 0.6, dispersion: 0.45, lightIntensity: 1 });
 
   const [box, setBox] = useState({ left: 0, width: 0, height: 0 });
   const [dragging, setDragging] = useState(false);

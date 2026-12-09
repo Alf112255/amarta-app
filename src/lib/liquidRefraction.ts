@@ -1,16 +1,21 @@
 /**
- * Liquid Glass dengan pembiasan cahaya (refraction), meniru material iOS 26.
+ * Liquid Glass dengan pembiasan cahaya, mengikuti model efek "Glass" di Figma:
  *
- * Cara kerja: untuk setiap elemen kaca dibuat "peta perpindahan" (displacement map) sesuai
- * ukuran & sudut membulatnya. Di dekat tepi, piksel latar diambil dari arah luar sehingga
- * konten di sekitar kaca tampak melengkung masuk ke tepinya seperti lewat kaca tebal. Peta dipasang sebagai filter
- * SVG pada `backdrop-filter`.
+ *   Light angle / intensity  – kilau cahaya di tepi kaca dari arah tertentu (dan pantulan lemah di sisi seberang)
+ *   Refraction               – seberapa kuat latar dibelokkan di tepi kaca
+ *   Depth                    – tebal tepi kaca (lebar area yang membiaskan)
+ *   Dispersion               – pelangi tipis di tepi (merah/biru dibelokkan beda), seperti prisma
+ *   Frost                    – buram latar; tipis = cair & bening, tebal = kaca es (frosted)
+ *
+ * Cara kerja: untuk setiap ukuran & radius sudut dibuat "peta perpindahan" (displacement map) dan
+ * "peta kilau" (specular map) di <canvas>, lalu dipasang sebagai filter SVG pada `backdrop-filter`.
+ * Filter dengan ukuran & pengaturan sama dipakai bersama (hemat memori).
  *
  * `backdrop-filter: url(...)` saat ini hanya didukung browser berbasis Chromium (Chrome, Edge,
- * Chrome Android, Samsung Internet). Di Safari & Firefox elemen tetap memakai kaca biasa
- * (kelas .liquid-glass) tanpa pembiasan.
+ * Chrome Android, Samsung Internet, aplikasi Android). Di Safari & Firefox elemen tetap memakai
+ * kaca biasa (kelas .liquid-glass) tanpa pembiasan.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 let supportCache: boolean | null = null;
 export function supportsRefraction(): boolean {
@@ -23,64 +28,103 @@ export function supportsRefraction(): boolean {
   return supportCache;
 }
 
-/**
- * Peta perpindahan untuk persegi membulat w x h dengan radius r.
- * Kanal merah = geser horizontal, hijau = geser vertikal (128 = tidak bergeser).
- */
-export function buildDisplacementMap(w: number, h: number, r: number, bezel: number, scale: number): string {
-  const maxShift = scale / 2; // geser maksimum feDisplacementMap (px)
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
-  const img = ctx.createImageData(w, h);
-  const hw = w / 2;
-  const hh = h / 2;
-  const rad = Math.min(r, hw, hh);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      // jarak bertanda ke tepi persegi membulat (negatif = di dalam)
-      const px = x + 0.5 - hw;
-      const py = y + 0.5 - hh;
-      const qx = Math.abs(px) - (hw - rad);
-      const qy = Math.abs(py) - (hh - rad);
-      const ox = Math.max(qx, 0);
-      const oy = Math.max(qy, 0);
-      const dist = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - rad;
-      // arah normal (menuju tepi terdekat)
-      let nx = 0;
-      let ny = 0;
-      if (qx > 0 && qy > 0) {
-        const len = Math.hypot(ox, oy) || 1;
-        nx = (ox / len) * Math.sign(px);
-        ny = (oy / len) * Math.sign(py);
-      } else if (qx > qy) nx = Math.sign(px);
-      else ny = Math.sign(py);
+export type GlassParams = {
+  /** radius sudut (px) */
+  radius: number;
+  /** tebal tepi kaca yang membiaskan (px) */
+  depth: number;
+  /** kekuatan pembiasan (px) */
+  refraction: number;
+  /** pelangi di tepi, 0–1 (bagian dari refraction) */
+  dispersion: number;
+  /** buram latar (px) */
+  frost: number;
+  /** arah cahaya dalam derajat (-45 = dari kiri atas, seperti default Figma) */
+  lightAngle: number;
+  /** kekuatan kilau tepi, 0–1 */
+  lightIntensity: number;
+  /** kejenuhan warna latar */
+  saturation?: number;
+};
 
-      const inside = -dist; // 0 di tepi, membesar ke dalam
-      let mag = 0;
-      if (inside >= 0 && inside < bezel) {
-        const t = 1 - inside / bezel; // 1 di tepi -> 0 di dalam
-        const curve = t * t * (3 - 2 * t); // lengkung halus (smoothstep)
-        // Jangan mengambil piksel di luar batas kaca (browser tidak menyediakan latar di sana):
-        // geser keluar dibatasi sejauh jarak ke tepi -> pita tepi tampak meregang seperti lensa.
-        mag = Math.min(curve * maxShift, inside) / maxShift;
-      }
-      const i = (y * w + x) * 4;
-      // ambil latar dari arah LUAR: konten di sekitar kaca tampak melengkung masuk ke tepinya
-      // (seperti lensa tebal / material Liquid Glass iOS)
-      img.data[i] = 128 + nx * mag * 127;
-      img.data[i + 1] = 128 + ny * mag * 127;
-      img.data[i + 2] = 128;
-      img.data[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  return canvas.toDataURL("image/png");
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+/** Jarak bertanda ke tepi persegi membulat & arah normalnya (menuju tepi terdekat). */
+function sdf(x: number, y: number, hw: number, hh: number, rad: number) {
+  const px = x - hw;
+  const py = y - hh;
+  const qx = Math.abs(px) - (hw - rad);
+  const qy = Math.abs(py) - (hh - rad);
+  const ox = Math.max(qx, 0);
+  const oy = Math.max(qy, 0);
+  const dist = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - rad;
+  let nx = 0;
+  let ny = 0;
+  if (qx > 0 && qy > 0) {
+    const len = Math.hypot(ox, oy) || 1;
+    nx = (ox / len) * Math.sign(px);
+    ny = (oy / len) * Math.sign(py);
+  } else if (qx > qy) nx = Math.sign(px);
+  else ny = Math.sign(py);
+  return { inside: -dist, nx, ny };
 }
 
-// ------------------------------------------------------------------ wadah filter bersama
+/**
+ * Peta perpindahan (R = geser horizontal, G = geser vertikal, 128 = diam) dan peta kilau
+ * (putih dengan alfa = kekuatan cahaya) untuk persegi membulat w × h.
+ */
+export function buildGlassMaps(w: number, h: number, p: GlassParams): { displacement: string; specular: string } {
+  const disp = document.createElement("canvas");
+  const spec = document.createElement("canvas");
+  disp.width = spec.width = w;
+  disp.height = spec.height = h;
+  const dctx = disp.getContext("2d");
+  const sctx = spec.getContext("2d");
+  if (!dctx || !sctx) return { displacement: "", specular: "" };
+  const dimg = dctx.createImageData(w, h);
+  const simg = sctx.createImageData(w, h);
+  const hw = w / 2;
+  const hh = h / 2;
+  const rad = Math.min(p.radius, hw, hh);
+  const depth = Math.max(1, Math.min(p.depth, hw, hh));
+  // Kanal merah dibelokkan paling jauh saat ada dispersion: batasi peta untuk kanal terkuat itu
+  const maxShift = (p.refraction * (1 + Math.max(0, Math.min(1, p.dispersion)) * 0.5)) / 2;
+  const a = (p.lightAngle * Math.PI) / 180;
+  const lx = Math.cos(a);
+  const ly = Math.sin(a);
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const { inside, nx, ny } = sdf(x + 0.5, y + 0.5, hw, hh, rad);
+      const i = (y * w + x) * 4;
+      let mag = 0;
+      let light = 0;
+      if (inside >= 0 && inside < depth) {
+        const t = 1 - inside / depth; // 1 di tepi -> 0 di dalam
+        // Pembiasan: kuat di tepi, halus ke dalam. Dibatasi jarak ke tepi agar tidak mengambil
+        // piksel di luar kaca (browser tidak menyediakan latar di sana).
+        mag = maxShift ? Math.max(0, Math.min(smoothstep(t) * maxShift, inside - 1)) / maxShift : 0;
+        // Kilau: sisi yang menghadap cahaya terang, sisi seberang memantul lemah
+        const facing = nx * lx + ny * ly;
+        const rim = Math.pow(t, 2.4);
+        light = rim * (Math.max(0, facing) ** 1.6 + 0.35 * Math.max(0, -facing) ** 1.6);
+        // garis tepi tipis yang selalu sedikit bercahaya (seperti tepi kaca asli)
+        if (inside < 1.2) light = Math.max(light, 0.32);
+      }
+      dimg.data[i] = 128 + nx * mag * 127;
+      dimg.data[i + 1] = 128 + ny * mag * 127;
+      dimg.data[i + 2] = 128;
+      dimg.data[i + 3] = 255;
+      simg.data[i] = simg.data[i + 1] = simg.data[i + 2] = 255;
+      simg.data[i + 3] = Math.round(Math.min(1, light * p.lightIntensity) * 235);
+    }
+  }
+  dctx.putImageData(dimg, 0, 0);
+  sctx.putImageData(simg, 0, 0);
+  return { displacement: disp.toDataURL("image/png"), specular: spec.toDataURL("image/png") };
+}
+
+// ------------------------------------------------------------------ filter bersama
 const SVG_NS = "http://www.w3.org/2000/svg";
 function filterHost(): SVGSVGElement {
   let host = document.getElementById("liquid-glass-filters") as unknown as SVGSVGElement | null;
@@ -96,14 +140,49 @@ function filterHost(): SVGSVGElement {
   return host;
 }
 
-function writeFilter(id: string, w: number, h: number, map: string, scale: number, blur: number) {
-  const host = filterHost();
-  let filter: Element | null = document.getElementById(id);
-  if (!filter) {
-    filter = document.createElementNS(SVG_NS, "filter");
-    filter.id = id;
-    host.appendChild(filter);
+/** Isi <filter> SVG: frost -> pembiasan (per kanal warna bila ada dispersion) -> saturasi -> kilau. */
+export function filterMarkup(w: number, h: number, maps: { displacement: string; specular: string }, p: GlassParams) {
+  const d = Math.max(0, Math.min(1, p.dispersion));
+  const s = p.refraction * (1 + d * 0.5); // skala peta = kanal terkuat (lihat buildGlassMaps)
+  const sat = p.saturation ?? 1.6;
+  const channel = (scale: number, row: string, name: string) =>
+    `<feDisplacementMap in="soft" in2="map" scale="${scale.toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="${name}d"/>` +
+    `<feColorMatrix in="${name}d" type="matrix" values="${row} 0 0 0 1 0" result="${name}"/>`;
+  const bend =
+    d > 0.01
+      ? channel(s, "1 0 0 0 0 0 0 0 0 0 0 0 0 0 0", "r") +
+        channel(s / (1 + d * 0.5), "0 0 0 0 0 0 1 0 0 0 0 0 0 0 0", "g") +
+        channel((s * (1 - d * 0.5)) / (1 + d * 0.5), "0 0 0 0 0 0 0 0 0 0 0 0 1 0 0", "b") +
+        `<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen" result="bent"/>`
+      : `<feDisplacementMap in="soft" in2="map" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="bent"/>`;
+  return (
+    `<feImage href="${maps.displacement}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+    `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" edgeMode="duplicate" result="soft"/>` +
+    bend +
+    `<feColorMatrix in="bent" type="saturate" values="${sat}" result="sat"/>` +
+    `<feImage href="${maps.specular}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
+    `<feComposite in="spec" in2="sat" operator="over"/>`
+  );
+}
+
+type Entry = { id: string; refs: number };
+const filters = new Map<string, Entry>();
+let seq = 0;
+
+const keyOf = (w: number, h: number, p: GlassParams) =>
+  [w, h, p.radius, p.depth, p.refraction, p.dispersion, p.frost, p.lightAngle, p.lightIntensity, p.saturation ?? ""].join("|");
+
+/** Ambil (atau buat) filter untuk ukuran & pengaturan ini. Kembalikan id-nya. */
+export function acquireGlassFilter(w: number, h: number, p: GlassParams): string {
+  const key = keyOf(w, h, p);
+  const hit = filters.get(key);
+  if (hit) {
+    hit.refs++;
+    return hit.id;
   }
+  const id = `lg-f${++seq}`;
+  const filter = document.createElementNS(SVG_NS, "filter");
+  filter.id = id;
   filter.setAttribute("x", "0");
   filter.setAttribute("y", "0");
   filter.setAttribute("width", String(w));
@@ -111,57 +190,85 @@ function writeFilter(id: string, w: number, h: number, map: string, scale: numbe
   filter.setAttribute("filterUnits", "userSpaceOnUse");
   filter.setAttribute("primitiveUnits", "userSpaceOnUse");
   filter.setAttribute("color-interpolation-filters", "sRGB");
-  filter.innerHTML = `
-    <feImage href="${map}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
-    <feGaussianBlur in="SourceGraphic" stdDeviation="${blur}" result="soft"/>
-    <feDisplacementMap in="soft" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G" result="bent"/>
-    <feColorMatrix in="bent" type="saturate" values="1.5"/>`;
+  filter.innerHTML = filterMarkup(w, h, buildGlassMaps(w, h, p), p);
+  filterHost().appendChild(filter);
+  filters.set(key, { id, refs: 1 });
+  return id;
 }
 
-type Options = {
-  /** radius sudut elemen dalam px (gunakan setengah tinggi untuk bentuk pil/bulat) */
+export function releaseGlassFilter(id: string) {
+  for (const [key, e] of filters) {
+    if (e.id !== id) continue;
+    if (--e.refs <= 0) {
+      filters.delete(key);
+      // tunda sedikit: elemen yang hanya berubah ukuran sebentar bisa memakai ulang
+      window.setTimeout(() => {
+        if (![...filters.values()].some((f) => f.id === id)) document.getElementById(id)?.remove();
+      }, 1500);
+    }
+    return;
+  }
+}
+
+export const glassValue = (id: string) => `url(#${id})`;
+
+// ------------------------------------------------------------------ hook untuk elemen khusus
+type HookOptions = {
   radius: number;
-  /** lebar area tepi yang membiaskan cahaya (px) */
+  /** tebal tepi (Depth) */
   bezel?: number;
-  /** kekuatan pembiasan (px) */
+  /** kekuatan pembiasan (Refraction) */
   scale?: number;
-  /** blur latar (px) */
+  /** buram latar (Frost) */
   blur?: number;
+  dispersion?: number;
+  lightAngle?: number;
+  lightIntensity?: number;
 };
 
 /**
- * Pasang pembiasan Liquid Glass pada elemen. Mengembalikan style untuk elemen tersebut
- * (kosong jika browser tidak mendukung, sehingga kaca biasa tetap dipakai).
+ * Pasang pembiasan Liquid Glass dengan pengaturan sendiri pada elemen (dipakai oleh tab bar,
+ * lensa, toggle, dll.). Elemen ini dilewati oleh pemasangan otomatis. Mengembalikan style untuk
+ * elemen tersebut (kosong jika browser tidak mendukung, sehingga kaca biasa tetap dipakai).
  */
-export function useLiquidRefraction<T extends HTMLElement>(ref: RefObject<T>, { radius, bezel = 18, scale = 46, blur = 3 }: Options): CSSProperties {
-  const reactId = useId();
-  const id = `lg-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const [ready, setReady] = useState(false);
-  const lastSize = useRef("");
+export function useLiquidRefraction<T extends HTMLElement>(
+  ref: RefObject<T>,
+  { radius, bezel = 18, scale = 46, blur = 3, dispersion = 0, lightAngle = -45, lightIntensity = 0.85 }: HookOptions,
+): CSSProperties {
+  const [id, setId] = useState<string | null>(null);
+  const current = useRef<{ id: string; key: string } | null>(null);
+
+  // Tandai sebelum pemasangan otomatis sempat memprosesnya
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.dataset.lgManual = "1";
+  }, [ref]);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || !supportsRefraction()) return;
+    const params: GlassParams = { radius, depth: bezel, refraction: scale, dispersion, frost: blur, lightAngle, lightIntensity };
     const apply = () => {
       const w = Math.round(el.offsetWidth);
       const h = Math.round(el.offsetHeight);
       if (!w || !h) return;
       const key = `${w}x${h}`;
-      if (key === lastSize.current) return;
-      lastSize.current = key;
-      writeFilter(id, w, h, buildDisplacementMap(w, h, radius, Math.min(bezel, w / 2, h / 2), scale), scale, blur);
-      setReady(true);
+      if (current.current?.key === key) return;
+      const next = acquireGlassFilter(w, h, params);
+      if (current.current) releaseGlassFilter(current.current.id);
+      current.current = { id: next, key };
+      setId(next);
     };
     apply();
     const ro = new ResizeObserver(apply);
     ro.observe(el);
     return () => {
       ro.disconnect();
-      document.getElementById(id)?.remove();
+      if (current.current) releaseGlassFilter(current.current.id);
+      current.current = null;
     };
-  }, [ref, id, radius, bezel, scale, blur]);
+  }, [ref, radius, bezel, scale, blur, dispersion, lightAngle, lightIntensity]);
 
-  if (!ready) return {};
-  const value = `url(#${id}) brightness(1.06)`;
+  if (!id) return {};
+  const value = `${glassValue(id)} brightness(1.05)`;
   return { backdropFilter: value, WebkitBackdropFilter: value };
 }
