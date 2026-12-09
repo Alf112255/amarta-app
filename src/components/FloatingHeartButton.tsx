@@ -88,7 +88,7 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
   const [isDragging, setIsDragging] = useState(false);
   const draggedRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(buttonRef, { radius: 22, bezel: 20, scale: 48, blur: 6 });
+  const glass = useLiquidRefraction(buttonRef, { radius: 22, bezel: 20, scale: 52, blur: 3, dispersion: 0.35 });
 
   // Efek "jelly": tombol sedikit memanjang searah gerakan, seperti tetesan cairan
   const vx = useVelocity(x);

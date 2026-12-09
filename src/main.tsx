@@ -6,3 +6,4 @@ createRoot(document.getElementById("root")!).render(<App />);
 
 // Integrasi aplikasi Android (Capacitor); tidak melakukan apa pun di browser biasa
 import("./lib/native").then((m) => m.initNative());
+import("./lib/liquidGlassAuto").then((m) => m.initLiquidGlass());

@@ -307,6 +307,34 @@
     will-change: transform;
     animation: liquid-shimmer 4.5s cubic-bezier(0.32, 0.72, 0, 1) infinite;
   }
+
+  /* Kaca yang sedang membiaskan (efek Glass aktif, lihat lib/liquidGlassAuto): bentuknya kini
+     diberikan oleh pembiasan, dispersi & kilau tepi, jadi lapisannya dibuat lebih bening
+     (lebih "cair", tidak lagi seperti kaca es). Nilai khusus per elemen tetap menang. */
+  :where(.lg-refract) .liquid-glass:where([data-lg-on]) {
+    --lg-bg: rgba(255, 255, 255, 0.1);
+    --lg-bg-2: rgba(255, 255, 255, 0.03);
+  }
+  :where(.lg-refract) .liquid-glass-card:where([data-lg-on]) {
+    --lg-bg: rgba(255, 255, 255, 0.3);
+    --lg-bg-2: rgba(255, 255, 255, 0.16);
+  }
+  :where(.lg-refract) .liquid-glass-thick:where([data-lg-on]) {
+    --lg-bg: rgba(255, 255, 255, 0.4);
+    --lg-bg-2: rgba(255, 255, 255, 0.26);
+  }
+  :where(.lg-refract).dark .liquid-glass:where([data-lg-on]) {
+    --lg-bg: rgba(60, 60, 67, 0.18);
+    --lg-bg-2: rgba(28, 28, 30, 0.1);
+  }
+  :where(.lg-refract).dark .liquid-glass-card:where([data-lg-on]) {
+    --lg-bg: rgba(52, 58, 60, 0.32);
+    --lg-bg-2: rgba(28, 32, 34, 0.26);
+  }
+  :where(.lg-refract).dark .liquid-glass-thick:where([data-lg-on]) {
+    --lg-bg: rgba(36, 36, 40, 0.55);
+    --lg-bg-2: rgba(22, 22, 24, 0.45);
+  }
 }
 
 @keyframes liquid-shimmer {
