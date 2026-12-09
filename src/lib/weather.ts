@@ -6,8 +6,10 @@
  * kunjungan berikutnya tidak perlu bertanya lagi. Hasil cuaca disimpan 30 menit.
  */
 import { useCallback, useEffect, useState } from "react";
+import type { WeatherKind } from "@/components/GlassWeatherIcon";
 
-export type Weather = { temp: number; desc: string; place: string };
+/** `code` = kode cuaca WMO, `isDay` = siang/malam di lokasi (tidak ada di cache versi lama). */
+export type Weather = { temp: number; desc: string; place: string; code?: number; isDay?: boolean };
 type Coords = { lat: number; lon: number };
 
 const GEO_KEY = "amarta_geo";
@@ -22,14 +24,39 @@ export function describeWeather(code: number): string {
   if (code === 45 || code === 48) return "Berkabut";
   if (code >= 51 && code <= 57) return "Gerimis";
   if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "Hujan";
-  if (code >= 71 && code <= 77) return "Bersalju";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "Bersalju";
   if (code >= 95) return "Badai petir";
   return "Berawan";
 }
 
+/** Pilih ikon cuaca 3D dari kode WMO (atau dari deskripsi untuk data cache lama). */
+export function weatherKind(w: Pick<Weather, "code" | "desc" | "isDay">, nightFallback = false): WeatherKind {
+  const night = w.isDay === undefined ? nightFallback : !w.isDay;
+  const code = w.code ?? DESC_TO_CODE[w.desc] ?? 3;
+  if (code === 0) return night ? "clear-night" : "clear-day";
+  if (code <= 2) return night ? "partly-night" : "partly-day";
+  if (code === 45 || code === 48) return "fog";
+  if (code >= 51 && code <= 57) return "drizzle";
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+  if (code >= 95) return "storm";
+  return "cloudy";
+}
+
+const DESC_TO_CODE: Record<string, number> = {
+  Cerah: 0,
+  "Cerah berawan": 2,
+  Berawan: 3,
+  Berkabut: 45,
+  Gerimis: 51,
+  Hujan: 61,
+  Bersalju: 71,
+  "Badai petir": 95,
+};
+
 async function fetchWeather({ lat, lon }: Coords): Promise<Weather> {
   const [w, g] = await Promise.all([
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`).then((r) => {
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day&timezone=auto`).then((r) => {
       if (!r.ok) throw new Error(`Open-Meteo ${r.status}`);
       return r.json();
     }),
@@ -38,7 +65,13 @@ async function fetchWeather({ lat, lon }: Coords): Promise<Weather> {
       .catch(() => null),
   ]);
   const place = (g?.city || g?.locality || g?.principalSubdivision || "Lokasimu").replace(/^(Kabupaten|Kota) /, "");
-  return { temp: Math.round(w.current.temperature_2m), desc: describeWeather(w.current.weather_code), place };
+  return {
+    temp: Math.round(w.current.temperature_2m),
+    desc: describeWeather(w.current.weather_code),
+    place,
+    code: w.current.weather_code,
+    isDay: w.current.is_day === 1,
+  };
 }
 
 const readJson = <T,>(key: string): T | null => {

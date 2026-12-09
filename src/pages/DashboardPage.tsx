@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { Mic, MessageCircle, BarChart3, AlertTriangle, Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,6 +6,7 @@ import AppLayout from "@/components/AppLayout";
 import MoodCheckIn from "@/components/MoodCheckIn";
 import NrimoTrackerLive from "@/components/NrimoTrackerLive";
 import { ios } from "@/lib/motion";
+import GlassIcon from "@/components/GlassIcon";
 
 const DashboardPage = () => {
   const { t } = useLanguage();
@@ -21,30 +21,26 @@ const DashboardPage = () => {
     {
       title: t("dashboard.voice"),
       desc: t("dashboard.voice.desc"),
-      icon: Mic,
+      icon: "mic" as const,
       path: "/voice",
-      gradient: "bg-gradient-to-br from-green-500 to-green-700",
     },
     {
       title: t("dashboard.chat"),
       desc: t("dashboard.chat.desc"),
-      icon: MessageCircle,
+      icon: "chat" as const,
       path: "/chat",
-      gradient: "bg-gradient-to-br from-orange-400 to-orange-600",
     },
     {
       title: "Skor Ketahanan",
       desc: "Pantau progres kesehatan mental Anda",
-      icon: BarChart3,
+      icon: "chart" as const,
       path: "/resilience",
-      gradient: "bg-gradient-to-br from-emerald-500 to-emerald-700",
     },
     {
       title: "Peringatan Dini",
       desc: "Pantau sinyal kesehatan mental",
-      icon: AlertTriangle,
+      icon: "alert" as const,
       path: "/alerts",
-      gradient: "bg-gradient-to-br from-[#cc5833] to-[#8c3d24]",
     },
   ];
 
@@ -78,8 +74,8 @@ const DashboardPage = () => {
               onClick={() => navigate(card.path)} 
               className="liquid-glass-card p-4 text-left flex flex-col items-start rounded-[28px]"
             >
-              <div className={`w-10 h-10 rounded-[14px] flex items-center justify-center mb-3 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)] ${card.gradient}`}>
-                <card.icon className="w-5 h-5 text-white" />
+              <div className="w-10 h-10 flex items-center justify-center mb-3">
+                <GlassIcon kind={card.icon} size={38} />
               </div>
               <h3 className="font-semibold text-sm text-foreground">{card.title}</h3>
               <p className="text-[11px] text-muted-foreground mt-1 leading-snug">{card.desc}</p>
@@ -90,7 +86,7 @@ const DashboardPage = () => {
         {/* Wellness Tip */}
         <div className="liquid-glass-card p-5 rounded-[28px] text-left">
           <div className="flex items-start gap-3">
-            <Heart className="w-5 h-5 text-[#076653] dark:text-[#E3EF26] mt-0.5 flex-shrink-0" />
+            <GlassIcon kind="heart" size={24} className="mt-0.5 flex-shrink-0" />
             <div>
               <p className="text-sm font-semibold text-foreground italic">Nrimo ing Pandum</p>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">

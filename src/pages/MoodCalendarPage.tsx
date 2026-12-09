@@ -11,6 +11,7 @@ import { fetchMoods, saveMood } from "@/lib/history";
 import { useAlert } from "@/components/AlertPanel";
 import { dateKey, MOODS, type MoodRecord } from "@/lib/insights";
 import { dailyPrompt, TAG_EMOJI, TAG_GROUPS } from "@/lib/journal";
+import { GlassMood } from "@/components/GlassIcon";
 
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -74,7 +75,7 @@ const JournalEditor = ({ date, entry, disabled }: { date: string; entry?: MoodRe
             className="relative flex-1 py-2 rounded-2xl flex flex-col items-center gap-0.5"
           >
             {mood === i && <motion.span layoutId="cal-mood" transition={ios.bouncy} className="liquid-glass absolute inset-0 rounded-2xl" />}
-            <span className="relative z-10 text-2xl">{m.emoji}</span>
+            <span className="relative z-10 flex"><GlassMood mood={i} size={28} /></span>
             <span className={`relative z-10 text-[10px] ${mood === i ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{m.label}</span>
           </motion.button>
         ))}
@@ -216,7 +217,7 @@ const JournalTimeline = ({ entries, onPick }: { entries: MoodRecord[]; onPick: (
               <span className={`absolute -left-5 top-4 w-3.5 h-3.5 rounded-full ring-4 ring-background ${MOOD_TINT[e.mood]} border border-foreground/10`} />
               <div className="liquid-glass-card rounded-[22px] p-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-2xl">{MOODS[e.mood].emoji}</span>
+                  <GlassMood mood={e.mood} size={28} className="shrink-0" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-foreground capitalize">{formatDay(e.entry_date, { weekday: "long", day: "numeric", month: "short" })}</p>
                     <p className="text-[11px] text-muted-foreground">{MOODS[e.mood].label}</p>
@@ -335,7 +336,7 @@ const MoodCalendarPage = () => {
                 >
                   {isSel && <motion.span layoutId="cal-sel" transition={ios.bouncy} className="liquid-glass absolute inset-0 rounded-2xl" />}
                   <span className="relative z-10 text-[10px] text-muted-foreground leading-none">{c.getDate()}</span>
-                  <span className="relative z-10 text-xl leading-tight h-6">{entry ? MOODS[entry.mood].emoji : ""}</span>
+                  <span className="relative z-10 h-6 flex items-center">{entry ? <GlassMood mood={entry.mood} size={22} /> : null}</span>
                   {(entry?.note || entry?.gratitude) && <span className="absolute bottom-1 w-1 h-1 rounded-full bg-[#076653] dark:bg-[#E3EF26]" />}
                 </motion.button>
               );
@@ -345,7 +346,7 @@ const MoodCalendarPage = () => {
           <div className="flex justify-around mt-4 pt-4 border-t border-foreground/5">
             {MOODS.map((m, i) => (
               <div key={m.label} className="flex flex-col items-center gap-0.5">
-                <span className="text-lg">{m.emoji}</span>
+                <GlassMood mood={i} size={22} />
                 <span className="text-xs font-semibold text-foreground tabular-nums">{monthCounts[i]}</span>
               </div>
             ))}

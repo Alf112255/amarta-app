@@ -6,6 +6,7 @@ import { CalendarDays, Check, ChevronRight, Loader2 } from "lucide-react";
 import { ios } from "@/lib/motion";
 import { fetchMoods, saveMood } from "@/lib/history";
 import { dateKey, MOODS } from "@/lib/insights";
+import { GlassMood } from "@/components/GlassIcon";
 
 /** Kartu "Apa perasaanmu?" di Dashboard: pilih mood hari ini + catatan jurnal singkat, tersimpan ke Supabase. */
 const MoodCheckIn = () => {
@@ -80,8 +81,8 @@ const MoodCheckIn = () => {
             className="relative flex-1 flex flex-col items-center justify-center py-3 rounded-[20px]"
           >
             {selected === i && <motion.div layoutId="mood-pill" transition={ios.bouncy} className="liquid-glass absolute inset-0 rounded-[20px]" />}
-            <motion.span animate={{ scale: selected === i ? 1.15 : 1 }} transition={ios.bouncy} className="text-3xl z-10 relative">
-              {m.emoji}
+            <motion.span animate={{ scale: selected === i ? 1.15 : 1 }} transition={ios.bouncy} className="z-10 relative flex">
+              <GlassMood mood={i} size={34} />
             </motion.span>
           </motion.button>
         ))}
