@@ -1,7 +1,8 @@
 import { motion } from "framer-motion";
-import { Check, ChevronRight, CloudSun, Flame, Loader2, MapPin, Moon, Sun } from "lucide-react";
+import { Check, ChevronRight, Flame, Loader2, MapPin } from "lucide-react";
 import { ios } from "@/lib/motion";
-import type { WeatherState } from "@/lib/weather";
+import { weatherKind, type WeatherState } from "@/lib/weather";
+import GlassWeatherIcon from "@/components/GlassWeatherIcon";
 
 export type Ritual = { key: string; label: string; emoji: string; done: boolean; onClick?: () => void };
 
@@ -108,13 +109,18 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
       <div className="relative z-10 flex justify-between items-start gap-3">
         <div className="min-w-0">
           <p className="text-white/85 text-[11px] font-medium drop-shadow-sm flex items-center gap-1">
-            {props.isNight ? <Moon className="w-3 h-3" /> : <Sun className="w-3 h-3" />} {props.greeting}
+            <GlassWeatherIcon kind={props.isNight ? "clear-night" : "clear-day"} size={16} /> {props.greeting}
           </p>
           <h2 className="text-white font-bold text-xl tracking-tight drop-shadow-md">Nrimo Tracker</h2>
         </div>
         {props.weather.status === "ready" ? (
-          <div className="liquid-glass rounded-2xl px-3 py-2 flex items-center gap-2 [--lg-bg:rgba(0,0,0,0.18)] [--lg-bg-2:rgba(0,0,0,0.08)] shrink-0">
-            <CloudSun className="w-4 h-4 text-yellow-200 relative z-10" />
+          <div className="liquid-glass rounded-2xl pl-2 pr-3 py-1.5 flex items-center gap-1.5 [--lg-bg:rgba(0,0,0,0.18)] [--lg-bg-2:rgba(0,0,0,0.08)] shrink-0">
+            <GlassWeatherIcon
+              kind={weatherKind(props.weather.weather, props.isNight)}
+              size={34}
+              title={props.weather.weather.desc}
+              className="relative z-10 -my-1.5 drop-shadow-[0_3px_6px_rgba(0,0,0,0.18)]"
+            />
             <div className="text-left font-medium text-white relative z-10">
               <p className="text-[12px] leading-none font-semibold">{props.weather.weather.temp}°C</p>
               <p className="text-[9px] leading-none mt-1 opacity-75">{props.weather.weather.desc} · {props.weather.weather.place}</p>
