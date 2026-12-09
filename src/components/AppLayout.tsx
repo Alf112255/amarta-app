@@ -13,6 +13,7 @@ import { ios } from "@/lib/motion";
 import AmbientBackground from "@/components/AmbientBackground";
 import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
+import { useAlert } from "@/components/AlertPanel";
 import LiquidSwitch from "@/components/LiquidSwitch";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
@@ -44,6 +45,7 @@ const getPanelLayout = (pos: HeartPosition | null, expanded: boolean) => {
 };
 
 const ConsultationWidget = () => {
+  const { confirm: confirmDialog, notify } = useAlert();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"booking" | "chat">("booking");
@@ -170,7 +172,16 @@ const ConsultationWidget = () => {
     }, 2000); 
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
+    const ok = await confirmDialog({
+      title: "Hapus riwayat sesi?",
+      message: "Catatan sesi konsultasimu dengan dr. Sarah Chen akan dihapus dari perangkat ini.",
+      tone: "danger",
+      icon: "trash",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
+    notify({ title: "Riwayat sesi dihapus" });
     localStorage.removeItem("sarah_booked");
     localStorage.removeItem("booking_details");
     localStorage.setItem("sarah_confirmed", "false");
@@ -363,6 +374,7 @@ const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
+  const { confirm: confirmDialog, alert: alertDialog } = useAlert();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -377,10 +389,20 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   };
 
   const handleLogout = async () => {
+    const ok = await confirmDialog({
+      title: "Keluar dari AMARTA?",
+      message: "Riwayatmu tetap tersimpan. Masuk lagi dengan Google kapan saja untuk melanjutkan.",
+      tone: "danger",
+      icon: "logout",
+      confirmText: "Keluar",
+    });
+    if (!ok) return;
     const { error } = await supabase.auth.signOut();
     if (!error) {
       setIsSidebarOpen(false);
       navigate("/login", { replace: true });
+    } else {
+      alertDialog({ title: "Gagal keluar", message: "Periksa koneksi internetmu lalu coba lagi.", tone: "danger", icon: "error", confirmText: "Mengerti" });
     }
   };
 

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Loader2, Trash2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { useAlert } from "@/components/AlertPanel";
 import { clearChat, fetchChat, fetchMoods, fetchVoiceHistory, saveChatMessage } from "@/lib/history";
 import { dateKey, EMOTION_VALENCE, latestVoiceWithin, MOODS, type VoiceRecord } from "@/lib/insights";
 import ReactMarkdown from "react-markdown";
@@ -77,13 +78,29 @@ const ChatPage = () => {
     setHistoryLoaded(true);
   }, [chatQ.data, voicesQ.isLoading, latestVoice, historyLoaded]);
 
+  const { confirm: confirmDialog, alert: alertDialog, notify } = useAlert();
   const handleClear = async () => {
-    if (!window.confirm("Hapus semua riwayat percakapan dengan AMARTA?")) return;
+    const ok = await confirmDialog({
+      title: "Hapus riwayat chat?",
+      message: "Semua percakapanmu dengan AMARTA akan dihapus permanen dan tidak bisa dikembalikan.",
+      tone: "danger",
+      icon: "trash",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
     try {
       await clearChat();
       setMessages([DEFAULT_GREETING]);
+      notify({ title: "Riwayat chat dihapus", message: "Mulai lembaran baru bersama AMARTA." });
     } catch (e) {
       console.error("Gagal menghapus riwayat chat", e);
+      alertDialog({
+        title: "Gagal menghapus",
+        message: "Riwayat chat belum bisa dihapus. Periksa koneksi internetmu lalu coba lagi.",
+        tone: "danger",
+        icon: "error",
+        confirmText: "Mengerti",
+      });
     }
   };
 
