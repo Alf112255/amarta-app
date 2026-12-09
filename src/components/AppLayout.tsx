@@ -13,8 +13,8 @@ import { ios } from "@/lib/motion";
 import AmbientBackground from "@/components/AmbientBackground";
 import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
+import { useAlert } from "@/components/AlertPanel";
 import LiquidSwitch from "@/components/LiquidSwitch";
-import InstallAppButton from "@/components/InstallAppButton";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
 
@@ -45,6 +45,7 @@ const getPanelLayout = (pos: HeartPosition | null, expanded: boolean) => {
 };
 
 const ConsultationWidget = () => {
+  const { confirm: confirmDialog, notify } = useAlert();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [activeTab, setActiveTab] = useState<"booking" | "chat">("booking");
@@ -171,7 +172,16 @@ const ConsultationWidget = () => {
     }, 2000); 
   };
 
-  const handleClearHistory = () => {
+  const handleClearHistory = async () => {
+    const ok = await confirmDialog({
+      title: "Hapus riwayat sesi?",
+      message: "Catatan sesi konsultasimu dengan dr. Sarah Chen akan dihapus dari perangkat ini.",
+      tone: "danger",
+      icon: "trash",
+      confirmText: "Hapus",
+    });
+    if (!ok) return;
+    notify({ title: "Riwayat sesi dihapus" });
     localStorage.removeItem("sarah_booked");
     localStorage.removeItem("booking_details");
     localStorage.setItem("sarah_confirmed", "false");
@@ -364,6 +374,7 @@ const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
 
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
+  const { confirm: confirmDialog, alert: alertDialog } = useAlert();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -378,10 +389,20 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   };
 
   const handleLogout = async () => {
+    const ok = await confirmDialog({
+      title: "Keluar dari AMARTA?",
+      message: "Riwayatmu tetap tersimpan. Masuk lagi dengan Google kapan saja untuk melanjutkan.",
+      tone: "danger",
+      icon: "logout",
+      confirmText: "Keluar",
+    });
+    if (!ok) return;
     const { error } = await supabase.auth.signOut();
     if (!error) {
       setIsSidebarOpen(false);
       navigate("/login", { replace: true });
+    } else {
+      alertDialog({ title: "Gagal keluar", message: "Periksa koneksi internetmu lalu coba lagi.", tone: "danger", icon: "error", confirmText: "Mengerti" });
     }
   };
 
@@ -444,7 +465,6 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
                   <div className="relative z-10 flex items-center gap-3">{isDark ? <Moon className="w-5 h-5 text-blue-400" /> : <Sun className="w-5 h-5 text-yellow-500" />}<span className="font-bold text-xs">{isDark ? "Mode gelap" : "Mode terang"}</span></div>
                   <span className="relative z-10 flex"><LiquidSwitch checked={isDark} onChange={toggleTheme} label="Mode gelap" /></span>
                 </div>
-                <InstallAppButton />
                 <div className="pt-6 space-y-2">
                   <button onClick={() => { navigate("/resilience"); setIsSidebarOpen(false); }} className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-white/5 rounded-[22px] transition-all group text-foreground"><ShieldCheck className="w-5 h-5 text-[#076653] group-hover:scale-110 transition-transform" /><span className="font-bold text-xs">Resilience Score</span></button>
                   <button onClick={handleLogout} className="w-full flex items-center gap-4 p-4 text-red-500 hover:bg-red dark:hover:bg-red-500/10 rounded-[22px] transition-all group"><LogOut className="w-5 h-5 group-hover:translate-x-1 transition-transform" /><span className="font-bold text-xs">Sign Out</span></button>

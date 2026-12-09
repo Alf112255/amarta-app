@@ -10,7 +10,6 @@ import { ios } from "@/lib/motion";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
 import { useLiquidDrop } from "@/lib/liquidDrop";
 import LiquidSwitch from "@/components/LiquidSwitch";
-import InstallAppButton from "@/components/InstallAppButton";
 
 type Item = { label: string; icon: LucideIcon; path: string };
 
@@ -251,7 +250,6 @@ const DesktopSidebar = ({ isDark, onToggleTheme, onLogout }: { isDark: boolean; 
       <SidebarNav />
 
       <div className="relative z-10 pt-3 mt-3 border-t border-foreground/5 space-y-1">
-        <InstallAppButton compact />
         <div className="w-full flex items-center justify-between pl-3 pr-1.5 py-1.5 rounded-2xl text-sm font-semibold text-foreground/80">
           <span className="flex items-center gap-3">
             {isDark ? <Moon className="w-[18px] h-[18px] text-blue-400" /> : <Sun className="w-[18px] h-[18px] text-yellow-500" />}

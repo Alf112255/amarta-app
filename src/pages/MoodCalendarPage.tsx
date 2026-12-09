@@ -8,6 +8,7 @@ import PageHeader from "@/components/PageHeader";
 import HistoryNotice from "@/components/HistoryNotice";
 import { ios } from "@/lib/motion";
 import { fetchMoods, saveMood } from "@/lib/history";
+import { useAlert } from "@/components/AlertPanel";
 import { dateKey, MOODS, type MoodRecord } from "@/lib/insights";
 import { dailyPrompt, TAG_EMOJI, TAG_GROUPS } from "@/lib/journal";
 
@@ -44,9 +45,15 @@ const JournalEditor = ({ date, entry, disabled }: { date: string; entry?: MoodRe
       (gratitude.trim() || null) !== (entry?.gratitude ?? null) ||
       [...tags].sort().join() !== [...(entry?.tags ?? [])].sort().join());
 
+  const { notify } = useAlert();
   const mutation = useMutation({
     mutationFn: () => saveMood(date, mood as number, note, { tags, gratitude }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["moods"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["moods"] });
+      notify({ title: "Jurnal tersimpan", message: "Terima kasih sudah meluangkan waktu untuk dirimu." });
+    },
+    onError: () =>
+      notify({ title: "Gagal menyimpan jurnal", message: "Periksa koneksi lalu coba lagi.", tone: "error" }),
   });
 
   return (
