@@ -61,7 +61,15 @@ function cloudPath(c1: Circle, c2: Circle, c3: Circle): string {
 }
 
 const CLOUD = cloudPath({ x: 21, y: 41, r: 9 }, { x: 33, y: 31, r: 12.5 }, { x: 45, y: 40, r: 10 });
-const SMALL_CLOUD = cloudPath({ x: 13, y: 29, r: 6 }, { x: 21, y: 22, r: 8.5 }, { x: 29, y: 28, r: 7 });
+
+const GLOW: Partial<Record<WeatherKind, [string, string]>> = {
+  cloudy: ["#D3E1EE", "#7F9BB8"],
+  fog: ["#DCE5EE", "#93A7BC"],
+  drizzle: ["#B4E0FF", "#4FA3F5"],
+  rain: ["#93CCFF", "#2F7BF5"],
+  storm: ["#C9BCFF", "#6E58D8"],
+  snow: ["#E2F3FF", "#86BFEF"],
+};
 
 // ---------------------------------------------------------------- komponen
 type Props = { kind: WeatherKind; size?: number; className?: string; title?: string };
@@ -80,6 +88,8 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
 
   // posisi matahari/bulan: tengah bila sendiri, kanan atas bila di belakang awan
   const orb = hasCloud ? { x: 41, y: 21, r: 12 } : { x: 32, y: 32, r: 16.5 };
+  // warna awan (berpendar) bila tidak ada matahari/bulan di belakangnya
+  const glow = GLOW[kind];
 
   return (
     <svg
@@ -121,19 +131,29 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
         </mask>
         {/* Awan kaca */}
         <linearGradient id={id("cloud")} x1="0" y1="0" x2="0.25" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.9" />
-          <stop offset="0.55" stopColor="#F4F8FB" stopOpacity="0.62" />
-          <stop offset="1" stopColor="#D9E4EE" stopOpacity="0.42" />
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.66" />
+          <stop offset="0.55" stopColor="#FFFFFF" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.14" />
         </linearGradient>
-        <linearGradient id={id("cloudBack")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#E8EEF5" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#AEBBCB" stopOpacity="0.7" />
+        {glow && (
+          <radialGradient id={id("glowOrb")} cx="0.3" cy="0.25" r="0.9">
+            <stop offset="0" stopColor={glow[0]} />
+            <stop offset="1" stopColor={glow[1]} />
+          </radialGradient>
+        )}
+        <linearGradient id={id("cloudRim")} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
+          <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.35" />
+          <stop offset="1" stopColor="#FFFFFF" stopOpacity="0.7" />
         </linearGradient>
+        <filter id={id("glowBlur")} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
         <clipPath id={id("cloudClip")}>
           <path d={CLOUD} />
         </clipPath>
         <filter id={id("frost")} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="3.2" />
+          <feGaussianBlur stdDeviation="3.6" />
         </filter>
         <filter id={id("soft")} x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="1.2" />
@@ -156,7 +176,7 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
       {/* ---------- matahari / bulan ---------- */}
       {(kind === "clear-day" || sunBehind) && (
         <g>
-          <circle cx={orb.x} cy={orb.y} r={orb.r * 1.55} fill={url("sunGlow")} />
+          <circle cx={orb.x} cy={orb.y} r={orb.r * 1.75} fill={url("sunGlow")} />
           <circle cx={orb.x} cy={orb.y} r={orb.r} fill={url("sun")} />
           {/* bayangan tepi agar terasa bulat */}
           <circle cx={orb.x} cy={orb.y} r={orb.r - 0.4} fill="none" stroke="#C85A00" strokeOpacity="0.18" strokeWidth="1.2" />
@@ -193,28 +213,33 @@ export default function GlassWeatherIcon({ kind, size = 32, className, title }: 
         </g>
       )}
 
-      {/* ---------- awan ---------- */}
+      {/* tanpa matahari/bulan: awan sendiri berpendar lembut dengan warna cuacanya */}
+      {glow && (
+        <g transform={`translate(0 ${cloudShift})`} opacity="0.55" filter={url("glowBlur")}>
+          <path d={CLOUD} fill={glow[1]} />
+        </g>
+      )}
+
+      {/* ---------- awan (kaca buram) ---------- */}
       {hasCloud && (
         <g transform={`translate(0 ${cloudShift})`}>
-          {/* awan kedua di belakang untuk "berawan" */}
-          {(kind === "cloudy" || kind === "storm" || kind === "rain") && (
-            <path d={SMALL_CLOUD} transform="translate(26 -4)" fill={url("cloudBack")} filter={url("shadow")} />
-          )}
-          <g filter={url("shadow")}>
-            <path d={CLOUD} fill={url("cloud")} />
+          <g opacity="0.16" transform="translate(0 2.2)" filter={url("soft")}>
+            <path d={CLOUD} fill="#0B2A26" />
           </g>
-          {/* kaca buram: matahari/bulan di belakang tampak kabur menembus awan */}
-          {(sunBehind || moonBehind) && (
-            <g clipPath={url("cloudClip")} opacity="0.55">
-              <circle cx={orb.x} cy={orb.y} r={orb.r * 1.05} fill={sunBehind ? url("sun") : url("moon")} filter={url("frost")} />
-            </g>
-          )}
-          {/* tepi bercahaya di dalam kaca (seperti pantulan cahaya di tepi atas) */}
+          {/* matahari/bulan di belakang tampak kabur menembus kaca; tanpa itu, kaca diberi warna cuacanya */}
           <g clipPath={url("cloudClip")}>
-            <path d={CLOUD} fill="none" stroke="#FFFFFF" strokeOpacity="0.95" strokeWidth="2.2" transform="translate(0.6 1.1)" />
-            <path d={CLOUD} fill="none" stroke="#9FB3C8" strokeOpacity="0.35" strokeWidth="2.4" transform="translate(-0.4 -1.4)" />
+            {sunBehind || moonBehind ? (
+              <circle cx={orb.x} cy={orb.y} r={orb.r * 1.15} fill={sunBehind ? url("sun") : url("moon")} opacity="0.95" filter={url("frost")} />
+            ) : (
+              glow && <rect x="0" y="0" width="64" height="64" fill={url("glowOrb")} opacity="0.6" />
+            )}
           </g>
-          <path d={CLOUD} fill="none" stroke="#FFFFFF" strokeOpacity="0.7" strokeWidth="0.6" />
+          <path d={CLOUD} fill={url("cloud")} />
+          {/* kilau kiri atas & tepi kaca bercahaya */}
+          <g clipPath={url("cloudClip")}>
+            <ellipse cx="22" cy="30" rx="14" ry="7" transform="rotate(-25 22 30)" fill="#fff" opacity="0.35" filter={url("soft")} />
+          </g>
+          <path d={CLOUD} fill="none" stroke={url("cloudRim")} strokeWidth="1.1" />
         </g>
       )}
 
