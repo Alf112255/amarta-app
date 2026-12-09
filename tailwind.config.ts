@@ -14,7 +14,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],
+        sans: ["-apple-system", "BlinkMacSystemFont", "'SF Pro Text'", "'SF Pro Display'", "'Inter Variable'", "Inter", "system-ui", "'Segoe UI'", "Roboto", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
