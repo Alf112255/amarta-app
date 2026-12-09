@@ -26,7 +26,7 @@ const LiquidSwitch = ({ checked, onChange, label }: Props) => {
   const [dragX, setDragX] = useState<number | null>(null);
   const knobRef = useRef<HTMLSpanElement>(null);
   const drag = useRef<{ id: number; startX: number; moved: boolean } | null>(null);
-  const glass = useLiquidRefraction(knobRef, { radius: KNOB / 2, bezel: 9, scale: 24, blur: 0.4, dispersion: 0.5, lightIntensity: 1 });
+  const glass = useLiquidRefraction(knobRef, { radius: KNOB / 2, bezel: 9, scale: 24, blur: 0.4, dispersion: 0.5, lightIntensity: 1, magnify: 0.18 });
 
   const toggle = (next: boolean) => {
     if (next !== checked) {

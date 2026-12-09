@@ -13,14 +13,15 @@ type Preset = Omit<GlassParams, "radius">;
 
 /** Preset per kelas, mengikuti panel Glass Figma (Light -45°, Refraction, Depth, Dispersion, Frost). */
 export const GLASS_PRESETS: Record<string, Preset> = {
-  // Kontrol kecil (tombol, pil, header): sangat bening & cair
-  "liquid-glass": { lightAngle: -45, lightIntensity: 0.9, refraction: 44, depth: 18, dispersion: 0.35, frost: 2 },
-  // Panel besar (sidebar, dialog, notifikasi): sedikit lebih buram agar teks tetap terbaca
-  "liquid-glass-thick": { lightAngle: -45, lightIntensity: 0.8, refraction: 54, depth: 24, dispersion: 0.3, frost: 6 },
+  // Kontrol (tombol, pil, header): kaca bening ala iOS 26 "clear" — hampir tanpa buram,
+  // bentuknya datang dari lengkungan tepi & kilau cahaya
+  "liquid-glass": { lightAngle: -45, lightIntensity: 1, refraction: 44, depth: 12, dispersion: 0.35, frost: 0.6, magnify: 0.07, rainbow: 0.38 },
+  // Panel besar (sidebar, dialog, notifikasi): sedikit buram agar teks panjang tetap nyaman dibaca
+  "liquid-glass-thick": { lightAngle: -45, lightIntensity: 0.95, refraction: 52, depth: 18, dispersion: 0.3, frost: 2.5, rainbow: 0.25 },
   // Kartu konten
-  "liquid-glass-card": { lightAngle: -45, lightIntensity: 0.75, refraction: 40, depth: 20, dispersion: 0.25, frost: 5 },
+  "liquid-glass-card": { lightAngle: -45, lightIntensity: 0.9, refraction: 48, depth: 16, dispersion: 0.25, frost: 1.5, rainbow: 0.3 },
   // Kaca berwarna (tombol utama)
-  "liquid-glass-tint": { lightAngle: -45, lightIntensity: 1, refraction: 36, depth: 16, dispersion: 0.2, frost: 2 },
+  "liquid-glass-tint": { lightAngle: -45, lightIntensity: 1, refraction: 36, depth: 12, dispersion: 0.2, frost: 0.8, magnify: 0.05, rainbow: 0.32 },
 };
 
 const CLASSES = Object.keys(GLASS_PRESETS);
@@ -31,6 +32,7 @@ const MAX_SIDE = 2000;
 /** Dispersion (pelangi tepi) butuh 3× pembiasan per kanal warna: berat bila dipakai banyak elemen
  *  sekaligus, jadi hanya dipakai elemen interaktif lewat useLiquidRefraction (lensa, toggle, tombol hati). */
 const DISPERSION_MAX_AREA = 0;
+const MAGNIFY_MAX_AREA = 40000;
 
 type Tracked = { id: string | null; key: string };
 const tracked = new Map<HTMLElement, Tracked>();
@@ -71,7 +73,9 @@ function apply(el: HTMLElement) {
   const key = `${w}x${h}r${radius}:${CLASSES.find((c) => GLASS_PRESETS[c] === preset)}`;
   if (key === t.key) return;
   const dispersion = w * h <= DISPERSION_MAX_AREA ? preset.dispersion : 0;
-  const id = acquireGlassFilter(w, h, { ...preset, dispersion, radius });
+  // Kontrol kecil (tombol, pil) jadi lensa cembung: latar di dalamnya tampak sedikit diperbesar
+  const magnify = w * h <= MAGNIFY_MAX_AREA ? preset.magnify ?? 0 : 0;
+  const id = acquireGlassFilter(w, h, { ...preset, dispersion, magnify, radius });
   if (t.id) releaseGlassFilter(t.id);
   t.id = id;
   t.key = key;
@@ -101,8 +105,37 @@ function scan(root: ParentNode) {
   root.querySelectorAll<HTMLElement>(SELECTOR).forEach(track);
 }
 
+/**
+ * Mode diagnosa: buka halaman dengan `?glass=debug` untuk melihat apakah perangkat mendukung
+ * pembiasan dan berapa elemen kaca yang aktif.
+ */
+function showDiagnostics() {
+  const box = document.createElement("div");
+  box.style.cssText =
+    "position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:9999;padding:10px 12px;border-radius:14px;" +
+    "background:rgba(0,0,0,.78);color:#fff;font:11px/1.45 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none";
+  document.body.appendChild(box);
+  const render = () => {
+    const ua = navigator.userAgent;
+    box.textContent = [
+      `Pembiasan didukung: ${supportsRefraction() ? "YA" : "TIDAK"}`,
+      `CSS backdrop-filter url(): ${CSS.supports("backdrop-filter", "url(#x) blur(1px)")}`,
+      `Kurangi transparansi (sistem): ${window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches}`,
+      `Elemen kaca aktif: ${document.querySelectorAll("[data-lg-on]").length} · filter: ${document.querySelectorAll("#liquid-glass-filters filter").length}`,
+      `Layar: ${innerWidth}×${innerHeight} @${devicePixelRatio}x`,
+      `Browser: ${(ua.match(/(Chrome|CriOS|Version|Firefox|SamsungBrowser)\/[\d.]+/g) ?? []).join(" ")}${/; wv\)/.test(ua) ? " (WebView/APK)" : ""}`,
+    ].join("\n");
+  };
+  render();
+  window.setInterval(render, 1500);
+}
+
 let started = false;
 export function initLiquidGlass() {
+  if (typeof window !== "undefined" && new URLSearchParams(location.search).get("glass") === "debug") {
+    if (document.body) showDiagnostics();
+    else window.addEventListener("DOMContentLoaded", showDiagnostics, { once: true });
+  }
   if (started || typeof window === "undefined" || !supportsRefraction()) return;
   started = true;
   // Kaca boleh lebih bening karena pembiasan & kilau kini memberi bentuk (lihat index.css)
