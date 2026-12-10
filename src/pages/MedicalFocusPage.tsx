@@ -74,7 +74,7 @@ const MedicalFocusPage = () => {
           <div className="aspect-[16/11] sm:aspect-[16/8]">
             <ExerciseCover exercise={rec} />
           </div>
-          <div className="absolute inset-x-0 bottom-0 p-5 pt-16 bg-gradient-to-t from-black/70 via-black/35 to-transparent text-white">
+          <div className="text-legible absolute inset-x-0 bottom-0 p-5 pt-16 bg-gradient-to-t from-black/75 via-black/40 to-transparent text-white">
             <p className="text-[11px] font-semibold opacity-85">{reasonFor(rec, hour, todayMood)}</p>
             <h2 className="text-2xl font-bold tracking-tight mt-0.5">{rec.title}</h2>
             <div className="flex items-center justify-between mt-3 gap-3">

@@ -94,13 +94,13 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
   const vx = useVelocity(x);
   const vy = useVelocity(y);
   const rawScaleX = useTransform([vx, vy], ([a, b]: number[]) =>
-    1 + clamp((Math.abs(a) - Math.abs(b)) / 6000, -0.12, 0.12),
+    1 + clamp((Math.abs(a) - Math.abs(b)) / 12000, -0.05, 0.05),
   );
   const rawScaleY = useTransform([vx, vy], ([a, b]: number[]) =>
-    1 + clamp((Math.abs(b) - Math.abs(a)) / 6000, -0.12, 0.12),
+    1 + clamp((Math.abs(b) - Math.abs(a)) / 12000, -0.05, 0.05),
   );
-  const scaleX = useSpring(rawScaleX, { stiffness: 600, damping: 28 });
-  const scaleY = useSpring(rawScaleY, { stiffness: 600, damping: 28 });
+  const scaleX = useSpring(rawScaleX, { stiffness: 500, damping: 40 });
+  const scaleY = useSpring(rawScaleY, { stiffness: 500, damping: 40 });
 
   const report = useCallback(
     (side: HeartSide, nx: number, ny: number) => onPositionChange?.({ side, x: nx, y: ny }),

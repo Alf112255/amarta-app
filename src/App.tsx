@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { AlertProvider } from "@/components/AlertPanel";
+import LoginWelcome from "@/components/LoginSplash";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -18,6 +19,7 @@ import ConsultationPage from "@/pages/ConsultationPage";
 import BookingPage from "@/pages/BookingPage";
 import MedicalFocusPage from "@/pages/MedicalFocusPage";
 import MoodCalendarPage from "@/pages/MoodCalendarPage";
+import ProfilePage from "@/pages/ProfilePage";
 import NotFound from "@/pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +59,7 @@ const App = () => (
           <Sonner />
           <AlertProvider>
           <BrowserRouter>
+            <LoginWelcome />
             <Routes>
               <Route path="/" element={<PublicRoute><LanguageSelectPage /></PublicRoute>} />
               <Route path="/login" element={<PublicRoute><LoginPage /></PublicRoute>} />
@@ -69,6 +72,7 @@ const App = () => (
               <Route path="/booking" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
               <Route path="/medical-focus" element={<ProtectedRoute><MedicalFocusPage /></ProtectedRoute>} />
               <Route path="/mood" element={<ProtectedRoute><MoodCalendarPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

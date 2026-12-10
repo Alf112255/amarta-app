@@ -18,27 +18,29 @@ const simulate = (dist: number, size = 40) => {
 };
 
 describe("liquidDrop", () => {
-  it("memanjang saat meluncur, gepeng saat mendarat, lalu diam di tujuan", () => {
+  it("sedikit memanjang saat meluncur lalu diam di tujuan tanpa goyang", () => {
     const r = simulate(126);
     expect(r.settled).toBe(true);
     expect(r.s.a).toBeCloseTo(126, 0);
-    expect(r.maxMain).toBeGreaterThan(1.3);
-    expect(r.maxMain).toBeLessThan(2);
-    expect(r.minMain).toBeLessThan(1);
-    expect(r.ms).toBeLessThan(900);
+    expect(r.maxMain).toBeGreaterThan(1.05);
+    expect(r.maxMain).toBeLessThan(1.25);
+    expect(r.minMain).toBeGreaterThanOrEqual(0.94);
+    expect(r.ms).toBeLessThan(600);
   });
 
   it("bekerja ke dua arah dan tidak molor berlebihan pada lompatan jauh", () => {
     const r = simulate(-295);
     expect(r.settled).toBe(true);
     expect(r.s.b).toBeCloseTo(-295, 0);
-    expect(r.maxMain).toBeLessThan(2.6);
+    expect(r.maxMain).toBeLessThanOrEqual(1.4);
   });
 
   it("menjaga volume: memanjang -> menyempit, memendek -> menggembung (dibatasi)", () => {
-    expect(dropScale(0, 20, 40).cross).toBeCloseTo(1 / Math.sqrt(1.5), 2);
-    expect(dropScale(0, 80, 40).cross).toBe(0.82);
-    expect(dropScale(0, -20, 40).cross).toBe(1.1);
+    expect(dropScale(0, 8, 40).cross).toBeCloseTo(1 / Math.sqrt(1.2), 2);
+    expect(dropScale(0, 80, 40).main).toBe(1.4);
+    expect(dropScale(0, 80, 40).cross).toBe(0.9);
+    expect(dropScale(0, -20, 40).main).toBe(0.94);
+    expect(dropScale(0, -20, 40).cross).toBeCloseTo(1 / Math.sqrt(0.94), 3);
     expect(dropScale(0, -20, 40).offset).toBe(-10);
   });
 });

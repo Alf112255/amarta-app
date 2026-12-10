@@ -22,3 +22,20 @@ describe("spectrum (pita pelangi tepi kaca)", () => {
     }
   });
 });
+
+import { averageFps, isLowEndDevice } from "@/lib/glassQuality";
+
+describe("glassQuality", () => {
+  it("menganggap perangkat dengan inti/RAM sedikit atau hemat data sebagai lemah", () => {
+    expect(isLowEndDevice({ hardwareConcurrency: 4 } as Navigator)).toBe(true);
+    expect(isLowEndDevice({ hardwareConcurrency: 8, deviceMemory: 2 } as unknown as Navigator)).toBe(true);
+    expect(isLowEndDevice({ hardwareConcurrency: 8, connection: { saveData: true } } as unknown as Navigator)).toBe(true);
+    expect(isLowEndDevice({ hardwareConcurrency: 8, deviceMemory: 8 } as unknown as Navigator)).toBe(false);
+  });
+
+  it("menghitung FPS rata-rata dan mengabaikan jeda panjang", () => {
+    expect(Math.round(averageFps([16.7, 16.7, 16.7]))).toBe(60);
+    expect(Math.round(averageFps([33.3, 33.3, 1000]))).toBe(30);
+    expect(averageFps([])).toBe(60);
+  });
+});

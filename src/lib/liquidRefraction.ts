@@ -16,9 +16,15 @@
  * kaca biasa (kelas .liquid-glass) tanpa pembiasan.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { GLASS_QUALITY_EVENT, isGlassLite } from "@/lib/glassQuality";
 
 let supportCache: boolean | null = null;
+/** Browser mendukung pembiasan DAN mode kaca tidak sedang "ringan" (lihat lib/glassQuality). */
 export function supportsRefraction(): boolean {
+  return browserSupportsRefraction() && !isGlassLite();
+}
+
+export function browserSupportsRefraction(): boolean {
   if (supportCache !== null) return supportCache;
   if (typeof window === "undefined" || typeof CSS === "undefined") return (supportCache = false);
   const ua = navigator.userAgent;
@@ -298,9 +304,20 @@ export function useLiquidRefraction<T extends HTMLElement>(
     if (ref.current) ref.current.dataset.lgManual = "1";
   }, [ref]);
 
+  // Ikuti perubahan mode kaca (otomatis karena FPS rendah, atau dipilih pengguna di Profil)
+  const [quality, setQuality] = useState(0);
+  useEffect(() => {
+    const onChange = () => setQuality((q) => q + 1);
+    window.addEventListener(GLASS_QUALITY_EVENT, onChange);
+    return () => window.removeEventListener(GLASS_QUALITY_EVENT, onChange);
+  }, []);
+
   useEffect(() => {
     const el = ref.current;
-    if (!el || !supportsRefraction()) return;
+    if (!el || !supportsRefraction()) {
+      setId(null);
+      return;
+    }
     const params: GlassParams = { radius, depth: bezel, refraction: scale, dispersion, frost: blur, lightAngle, lightIntensity, magnify, rainbow };
     const apply = () => {
       const w = Math.round(el.offsetWidth);
@@ -323,7 +340,7 @@ export function useLiquidRefraction<T extends HTMLElement>(
       if (current.current) releaseGlassFilter(current.current.id);
       current.current = null;
     };
-  }, [ref, radius, bezel, scale, blur, dispersion, lightAngle, lightIntensity, magnify, rainbow]);
+  }, [ref, radius, bezel, scale, blur, dispersion, lightAngle, lightIntensity, magnify, rainbow, quality]);
 
   if (!id) return {};
   const value = `${glassValue(id)} brightness(1.05)`;

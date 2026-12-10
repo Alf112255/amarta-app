@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="id">
   <head>
+    <script>
+      // Kembali dari login Google: warnai layar seperti splash sejak frame pertama (tanpa kilatan putih)
+      try {
+        var t = Number(sessionStorage.getItem("amarta_login_transition"));
+        if (t && Date.now() - t < 300000) document.documentElement.style.background = "#4F6B3C";
+      } catch (e) {}
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>AMARTA — Teman Kesehatan Mental</title>

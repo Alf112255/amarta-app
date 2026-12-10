@@ -26,7 +26,8 @@ const getState = (key: string) => {
 
 export type DropPhysics = { lead: { k: number; c: number }; trail: { k: number; c: number }; tension: number; viscosity: number };
 
-export const WATER: DropPhysics = { lead: { k: 700, c: 34 }, trail: { k: 280, c: 14 }, tension: 120, viscosity: 10 };
+/** Tenang: sedikit memanjang saat meluncur, tanpa goyang/memantul saat berhenti. */
+export const WATER: DropPhysics = { lead: { k: 520, c: 42 }, trail: { k: 340, c: 30 }, tension: 220, viscosity: 22 };
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
@@ -45,8 +46,8 @@ export function stepDrop(s: Pick<DropState, "target" | "a" | "b" | "va" | "vb">,
 
 /** Skala sumbu gerak & sumbu silang untuk panjang lensa `size` + regangan `b - a`. */
 export function dropScale(a: number, b: number, size: number, maxCross = 1.1) {
-  const main = Math.max(0.78, (b - a + size) / size);
-  return { main, cross: clamp(1 / Math.sqrt(main), 0.82, maxCross), offset: Math.min(0, b - a) / 2 };
+  const main = Math.max(0.94, Math.min(1.4, (b - a + size) / size));
+  return { main, cross: clamp(1 / Math.sqrt(main), 0.9, Math.min(maxCross, 1.04)), offset: Math.min(0, b - a) / 2 };
 }
 
 /**

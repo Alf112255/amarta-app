@@ -359,6 +359,53 @@
   .liquid-shimmer::after { animation: none; }
 }
 
+/* Teks putih di atas foto/kaca bening: bayangan halus agar tetap terbaca di bagian foto yang terang */
+.text-legible {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 10px rgba(0, 0, 0, 0.18);
+}
+
+/* Halaman login: cahaya lembut yang bergerak pelan (hanya transform, tanpa filter blur → ringan) */
+.login-light {
+  position: absolute;
+  width: 80vmax;
+  height: 80vmax;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+}
+.login-light-a {
+  left: -30vmax;
+  top: -30vmax;
+  background: radial-gradient(circle, rgba(226, 250, 160, 0.42) 0%, rgba(226, 250, 160, 0) 60%);
+  animation: login-drift-a 18s ease-in-out infinite alternate;
+}
+.login-light-b {
+  right: -35vmax;
+  bottom: -25vmax;
+  background: radial-gradient(circle, rgba(98, 214, 198, 0.35) 0%, rgba(98, 214, 198, 0) 60%);
+  animation: login-drift-b 22s ease-in-out infinite alternate;
+}
+@keyframes login-drift-a { to { transform: translate(12vmax, 10vmax) scale(1.1); } }
+@keyframes login-drift-b { to { transform: translate(-10vmax, -12vmax) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .login-light { animation: none; } }
+.lg-lite .login-light { animation: none; }
+
+/* Mode kaca ringan (perangkat lemah / FPS rendah, lihat lib/glassQuality): tanpa pembiasan SVG,
+   blur lebih kecil (jauh lebih ringan digambar ulang tiap frame), lapisan sedikit lebih pekat agar
+   teks tetap terbaca, dan kilau bergerak dimatikan. */
+.lg-lite .liquid-glass,
+.lg-lite .liquid-glass-card,
+.lg-lite .liquid-glass-thick,
+.lg-lite .liquid-glass-tint {
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+.lg-lite .liquid-glass-card { --lg-bg: rgba(255, 255, 255, 0.72); --lg-bg-2: rgba(255, 255, 255, 0.55); }
+.lg-lite .liquid-glass-thick { --lg-bg: rgba(255, 255, 255, 0.86); --lg-bg-2: rgba(255, 255, 255, 0.74); }
+.lg-lite.dark .liquid-glass-card { --lg-bg: rgba(40, 44, 46, 0.72); --lg-bg-2: rgba(28, 32, 34, 0.62); }
+.lg-lite.dark .liquid-glass-thick { --lg-bg: rgba(30, 30, 34, 0.88); --lg-bg-2: rgba(22, 22, 24, 0.8); }
+.lg-lite .liquid-shimmer::after { animation: none; }
+
 /* Fallback untuk browser tanpa backdrop-filter */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .liquid-glass { background: rgba(255, 255, 255, 0.85); }

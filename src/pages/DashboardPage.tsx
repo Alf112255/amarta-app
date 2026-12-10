@@ -14,6 +14,7 @@ const DashboardPage = () => {
   const navigate = useNavigate();
   
   const firstName = user?.user_metadata?.full_name?.split(" ")[0] || "Friend";
+  const avatarUrl: string | undefined = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
 
 
 
@@ -49,9 +50,24 @@ const DashboardPage = () => {
       {/* HP: satu kolom. Desktop (lg): dua kolom — Nrimo Tracker di kiri, mood & menu di kanan */}
       <div className="max-w-2xl lg:max-w-6xl mx-auto space-y-5 pb-10 px-4 lg:px-8">
         {/* Greeting */}
-        <div className="space-y-1 pt-2 text-left">
-          <h1 className="text-[28px] lg:text-4xl font-bold tracking-tight text-foreground">Hi, {firstName} 🌿</h1>
-          <p className="text-muted-foreground text-sm">Mari kita jalani hari ini dengan penuh penerimaan.</p>
+        <div className="pt-2 text-left flex items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <h1 className="text-[28px] lg:text-4xl font-bold tracking-tight text-foreground">Hi, {firstName} 🌿</h1>
+            <p className="text-muted-foreground text-sm">Mari kita jalani hari ini dengan penuh penerimaan.</p>
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            transition={ios.snappy}
+            onClick={() => navigate("/profile")}
+            aria-label="Buka profil"
+            className="liquid-glass w-11 h-11 rounded-full shrink-0 flex items-center justify-center overflow-hidden mt-1"
+          >
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="" referrerPolicy="no-referrer" className="relative z-10 w-full h-full object-cover rounded-full" />
+            ) : (
+              <span className="relative z-10 text-sm font-bold text-[#076653] dark:text-[#B9D36A]">{firstName.slice(0, 1).toUpperCase()}</span>
+            )}
+          </motion.button>
         </div>
 
         <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-6 lg:items-start">
