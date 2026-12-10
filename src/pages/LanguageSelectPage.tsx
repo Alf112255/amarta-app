@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import amartaLogo from "@/assets/amarta-logo.png";
+import AmartaLogo from "@/components/AmartaLogo";
 import AmbientBackground from "@/components/AmbientBackground";
 import { ios } from "@/lib/motion";
 
@@ -24,14 +24,14 @@ const LanguageSelectPage = () => {
         transition={ios.smooth}
         className="liquid-glass-card w-full max-w-sm text-center space-y-8 rounded-[36px] p-8"
       >
-        <motion.img
-          src={amartaLogo}
-          alt="AMARTA"
+        <motion.div
           className="w-20 h-20 mx-auto"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ ...ios.bouncy, delay: 0.15 }}
-        />
+          initial={{ scale: 0.6, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ ...ios.smooth, delay: 0.15 }}
+        >
+          <AmartaLogo size={80} />
+        </motion.div>
         <div>
           <h1 className="text-3xl font-bold text-foreground">AMARTA</h1>
           <p className="text-muted-foreground mt-2">{t("app.tagline")}</p>

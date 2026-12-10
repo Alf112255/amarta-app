@@ -11,7 +11,7 @@ export const ios = {
   /** Responsif untuk tombol, tab, & toggle (SwiftUI .snappy) */
   snappy: { type: "spring", visualDuration: 0.3, bounce: 0.15 } as Transition,
   /** Sedikit memantul untuk elemen yang "dilempar" (SwiftUI .bouncy) */
-  bouncy: { type: "spring", visualDuration: 0.5, bounce: 0.28 } as Transition,
+  bouncy: { type: "spring", visualDuration: 0.45, bounce: 0.14 } as Transition,
   /** Sheet / panel yang muncul dari bawah atau samping */
   sheet: { type: "spring", visualDuration: 0.5, bounce: 0.12 } as Transition,
   /** Kurva easing khas iOS untuk fade biasa */

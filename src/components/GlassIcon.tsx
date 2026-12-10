@@ -20,10 +20,15 @@ type FrostedProps = {
   glyph?: ReactNode;
   /** kekuatan warna di dalam kaca (0–1) */
   tint?: number;
+  /**
+   * Gradasi atas→bawah di seluruh ikon: bagian bawah berwarna penuh, makin ke atas makin bening
+   * (kaca transparan). Nilainya rentang y [atas, bawah] dalam koordinat viewBox.
+   */
+  fadeY?: [number, number];
 };
 
 /** Kaca buram berwarna yang berpendar: cahaya warna di sekelilingnya, isi setengah bening, tepi putih bercahaya. */
-export function Frosted({ uid, glow, front, glyph, tint = 0.36 }: FrostedProps) {
+export function Frosted({ uid, glow, front, glyph, tint = 0.36, fadeY }: FrostedProps) {
   const id = (s: string) => `${uid}-${s}`;
   const url = (s: string) => `url(#${id(s)})`;
   const draw = (fill: string, extra?: Record<string, unknown>) =>
@@ -37,10 +42,26 @@ export function Frosted({ uid, glow, front, glyph, tint = 0.36 }: FrostedProps) 
   return (
     <>
       <defs>
-        <linearGradient id={id("color")} x1="0.1" y1="0" x2="0.9" y2="1">
-          <stop offset="0" stopColor={glow[0]} />
-          <stop offset="1" stopColor={glow[1]} />
-        </linearGradient>
+        {fadeY ? (
+          <>
+            {/* atas bening → bawah hijau penuh, satu gradasi untuk seluruh ikon */}
+            <linearGradient id={id("color")} gradientUnits="userSpaceOnUse" x1="0" y1={fadeY[0]} x2="0" y2={fadeY[1]}>
+              <stop offset="0" stopColor={glow[0]} stopOpacity="0" />
+              <stop offset="0.35" stopColor={glow[0]} stopOpacity="0.15" />
+              <stop offset="0.7" stopColor={glow[1]} stopOpacity="0.75" />
+              <stop offset="1" stopColor={glow[1]} stopOpacity="1" />
+            </linearGradient>
+            <linearGradient id={id("glowFade")} gradientUnits="userSpaceOnUse" x1="0" y1={fadeY[0]} x2="0" y2={fadeY[1]}>
+              <stop offset="0" stopColor={glow[1]} stopOpacity="0.15" />
+              <stop offset="1" stopColor={glow[1]} stopOpacity="1" />
+            </linearGradient>
+          </>
+        ) : (
+          <linearGradient id={id("color")} x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stopColor={glow[0]} />
+            <stop offset="1" stopColor={glow[1]} />
+          </linearGradient>
+        )}
         <linearGradient id={id("glass")} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.55" />
           <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.2" />
@@ -64,7 +85,7 @@ export function Frosted({ uid, glow, front, glyph, tint = 0.36 }: FrostedProps) 
 
       {/* cahaya berpendar dengan warna kacanya sendiri */}
       <g opacity="0.38" filter={url("glow")}>
-        {draw(glow[1])}
+        {draw(fadeY ? url("glowFade") : glow[1])}
       </g>
 
       {/* isi kaca buram berwarna */}

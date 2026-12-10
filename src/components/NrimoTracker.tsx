@@ -96,7 +96,7 @@ const StatChip = ({ icon, label, value }: { icon: React.ReactNode; label: string
   <div className="liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] rounded-2xl px-3 py-2 flex items-center gap-2.5 text-white min-w-0">
     <span className="relative z-10 leading-none shrink-0 flex">{icon}</span>
     <div className="relative z-10 min-w-0">
-      <p className="text-[9px] uppercase tracking-wide opacity-70 leading-none">{label}</p>
+      <p className="text-[10px] uppercase tracking-wide opacity-85 leading-none">{label}</p>
       <p className="text-[12px] font-semibold leading-tight mt-1 truncate">{value}</p>
     </div>
   </div>
@@ -109,10 +109,10 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
 
   return (
     <div
-      className="rounded-[36px] flex flex-col p-5 relative overflow-hidden shadow-[0_20px_40px_-18px_rgba(7,102,83,0.45)] ring-1 ring-white/40 dark:ring-white/10"
+      className="text-legible rounded-[36px] flex flex-col p-5 relative overflow-hidden shadow-[0_20px_40px_-18px_rgba(7,102,83,0.45)] ring-1 ring-white/40 dark:ring-white/10"
       style={{ backgroundImage: "url('/nrimo-bg.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}
     >
-      <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/45 pointer-events-none dark:from-black/40 dark:to-black/60" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/50 pointer-events-none dark:from-black/45 dark:via-black/35 dark:to-black/60" />
 
       {/* Header: sapaan + cuaca */}
       <div className="relative z-10 flex justify-between items-start gap-3">
@@ -132,7 +132,7 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
             />
             <div className="text-left font-medium text-white relative z-10">
               <p className="text-[12px] leading-none font-semibold">{props.weather.weather.temp}°C</p>
-              <p className="text-[9px] leading-none mt-1 opacity-75">{props.weather.weather.desc} · {props.weather.weather.place}</p>
+              <p className="text-[10px] leading-none mt-1 opacity-90">{props.weather.weather.desc} · {props.weather.weather.place}</p>
             </div>
           </div>
         ) : props.weather.status === "unavailable" || !props.onRequestWeather ? null : (
@@ -180,7 +180,7 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
             onClick={r.onClick}
             className={`rounded-2xl px-3 py-2.5 flex items-center gap-2 text-left ${
               r.done
-                ? "bg-[#E3EF26]/90 text-[#0C342C] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]"
+                ? "bg-[#E3EF26]/90 text-[#0C342C] [text-shadow:none] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]"
                 : "liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] text-white"
             }`}
           >
@@ -207,7 +207,7 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
         </div>
         <div className="relative z-10 mt-1">
           <Sparkline values={props.last7} />
-          <div className="flex justify-between text-[9px] opacity-60 mt-0.5">
+          <div className="flex justify-between text-[10px] opacity-60 mt-0.5">
             {dayLetters.map((d, i) => (
               <span key={i} className={i === 6 ? "font-bold opacity-100" : ""}>{d}</span>
             ))}

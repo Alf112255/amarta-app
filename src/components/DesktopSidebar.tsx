@@ -3,9 +3,9 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  AlertTriangle, BookOpen, Home, HeartPulse, LogOut, MessageCircle, Mic, Moon, ShieldCheck, Sun, Wind,
+  AlertTriangle, BookOpen, Home, HeartPulse, LogOut, MessageCircle, Mic, Moon, ShieldCheck, Sun, UserRound, Wind,
 } from "lucide-react";
-import amartaLogo from "@/assets/amarta-logo.png";
+import AmartaLogo from "@/components/AmartaLogo";
 import { ios } from "@/lib/motion";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
 import { useLiquidDrop } from "@/lib/liquidDrop";
@@ -31,6 +31,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "Latihan Fokus", icon: Wind, path: "/medical-focus" },
       { label: "Peringatan Dini", icon: AlertTriangle, path: "/alerts" },
     ],
+  },
+  {
+    title: "Akun",
+    items: [{ label: "Profil", icon: UserRound, path: "/profile" }],
   },
 ];
 
@@ -240,7 +244,7 @@ const DesktopSidebar = ({ isDark, onToggleTheme, onLogout }: { isDark: boolean; 
   return (
     <aside className="hidden lg:flex fixed left-4 top-4 bottom-4 w-64 z-50 flex-col liquid-glass-thick rounded-[32px] p-4">
       <div className="relative z-10 flex items-center gap-3 px-2 pt-2 pb-6">
-        <img src={amartaLogo} alt="" className="w-10 h-10 object-contain" />
+        <AmartaLogo size={40} className="shrink-0" />
         <div>
           <p className="font-bold text-lg tracking-tight text-foreground leading-none">AMARTA</p>
           <p className="text-[11px] text-muted-foreground mt-1">Teman setia kesehatan mentalmu</p>

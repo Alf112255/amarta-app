@@ -23,7 +23,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
-  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 14, scale: 44, blur: 1, lightIntensity: 1 });
+  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 14, scale: 32, blur: 7, lightIntensity: 1 });
   const lensGlass = useLiquidRefraction(lensRef, { radius: 22, bezel: 18, scale: 44, blur: 0.8, dispersion: 0.45, lightIntensity: 1, magnify: 0.14 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
@@ -143,7 +143,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
-      className="liquid-glass relative rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      className="liquid-glass relative rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none [--lg-bg:rgba(255,255,255,0.62)] [--lg-bg-2:rgba(255,255,255,0.46)] dark:[--lg-bg:rgba(30,32,34,0.62)] dark:[--lg-bg-2:rgba(20,22,24,0.52)]"
       style={navGlass}
     >
       {/* Indikator / lensa kaca yang mengikuti jari */}
@@ -159,7 +159,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
         >
           <motion.div
             className="absolute inset-0 rounded-[22px]"
-            animate={{ scale: dragging ? 1.18 : 1 }}
+            animate={{ scale: dragging ? 1.08 : 1 }}
             transition={ios.bouncy}
           >
             {/* Warna aktif: memudar saat jari menggeser, berganti jadi kaca bening */}
@@ -202,17 +202,17 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
                 ? "text-white"
                 : isShown
                   ? "text-[#076653] dark:text-[#E3EF26]"
-                  : "text-gray-500 dark:text-gray-400"
+                  : "text-gray-600 dark:text-gray-300"
             }`}
           >
             <motion.span
               className="flex"
-              animate={{ scale: dragging && isShown ? 1.2 : 1, y: dragging && isShown ? -1 : 0 }}
+              animate={{ scale: dragging && isShown ? 1.1 : 1, y: dragging && isShown ? -1 : 0 }}
               transition={ios.bouncy}
             >
               <item.icon className="w-5 h-5" strokeWidth={isShown ? 2.5 : 2} />
             </motion.span>
-            <span className="text-[8px] font-bold tracking-tight">{item.label}</span>
+            <span className="text-[10px] font-semibold tracking-tight">{item.label}</span>
           </button>
         );
       })}

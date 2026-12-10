@@ -8,6 +8,7 @@
  * untuk pengaturan sendiri.
  */
 import { acquireGlassFilter, glassValue, releaseGlassFilter, supportsRefraction, type GlassParams } from "@/lib/liquidRefraction";
+import { GLASS_QUALITY_EVENT, initGlassQuality, isGlassLite } from "@/lib/glassQuality";
 
 type Preset = Omit<GlassParams, "radius">;
 
@@ -118,7 +119,7 @@ function showDiagnostics() {
   const render = () => {
     const ua = navigator.userAgent;
     box.textContent = [
-      `Pembiasan didukung: ${supportsRefraction() ? "YA" : "TIDAK"}`,
+      `Pembiasan aktif: ${supportsRefraction() ? "YA" : "TIDAK"} · Mode kaca: ${isGlassLite() ? "ringan" : "penuh"}`,
       `CSS backdrop-filter url(): ${CSS.supports("backdrop-filter", "url(#x) blur(1px)")}`,
       `Kurangi transparansi (sistem): ${window.matchMedia?.("(prefers-reduced-transparency: reduce)").matches}`,
       `Elemen kaca aktif: ${document.querySelectorAll("[data-lg-on]").length} · filter: ${document.querySelectorAll("#liquid-glass-filters filter").length}`,
@@ -131,12 +132,38 @@ function showDiagnostics() {
 }
 
 let started = false;
+let mo: MutationObserver | null = null;
+
+/** Lepas semua efek (mode kaca ringan). */
+function stop() {
+  if (!started) return;
+  started = false;
+  mo?.disconnect();
+  mo = null;
+  for (const el of [...tracked.keys()]) {
+    untrack(el);
+    el.style.removeProperty("backdrop-filter");
+    el.style.removeProperty("-webkit-backdrop-filter");
+    el.removeAttribute("data-lg-on");
+  }
+  ro?.disconnect();
+  ro = null;
+  document.documentElement.classList.remove("lg-refract");
+}
+
 export function initLiquidGlass() {
-  if (typeof window !== "undefined" && new URLSearchParams(location.search).get("glass") === "debug") {
+  if (typeof window === "undefined") return;
+  if (new URLSearchParams(location.search).get("glass") === "debug") {
     if (document.body) showDiagnostics();
     else window.addEventListener("DOMContentLoaded", showDiagnostics, { once: true });
   }
-  if (started || typeof window === "undefined" || !supportsRefraction()) return;
+  initGlassQuality();
+  window.addEventListener(GLASS_QUALITY_EVENT, () => (supportsRefraction() ? start() : stop()));
+  start();
+}
+
+function start() {
+  if (started || !supportsRefraction()) return;
   started = true;
   // Kaca boleh lebih bening karena pembiasan & kilau kini memberi bentuk (lihat index.css)
   document.documentElement.classList.add("lg-refract");
@@ -165,7 +192,7 @@ export function initLiquidGlass() {
     added.clear();
     changed.clear();
   };
-  const mo = new MutationObserver((records) => {
+  mo = new MutationObserver((records) => {
     for (const r of records) {
       if (r.type === "childList") {
         r.addedNodes.forEach((n) => n instanceof HTMLElement && added.add(n));
