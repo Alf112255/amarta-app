@@ -390,6 +390,12 @@
 @media (prefers-reduced-motion: reduce) { .login-light { animation: none; } }
 .lg-lite .login-light { animation: none; }
 
+/* Label & ikon di atas kaca bening (navbar): halo tipis agar tetap terbaca di atas konten apa pun */
+.glass-halo { text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.9); }
+.dark .glass-halo { text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); }
+.glass-halo-icon { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+.dark .glass-halo-icon { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85)); }
+
 /* Mode kaca ringan (perangkat lemah / FPS rendah, lihat lib/glassQuality): tanpa pembiasan SVG,
    blur lebih kecil (jauh lebih ringan digambar ulang tiap frame), lapisan sedikit lebih pekat agar
    teks tetap terbaca, dan kilau bergerak dimatikan. */
