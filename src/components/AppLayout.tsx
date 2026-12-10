@@ -352,7 +352,7 @@ const ConsultationWidget = () => {
 /** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium) */
 const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
   const ref = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(ref, { radius: 28, bezel: 14, scale: 40, blur: 0.8, dispersion: 0.3, lightIntensity: 1, magnify: 0.1 });
+  const glass = useLiquidRefraction(ref, { radius: 28, bezel: 14, scale: 36, blur: 1.5, lightIntensity: 0.6, magnify: 0.08, rainbow: 0 });
   return (
     <motion.button
       ref={ref}
@@ -361,9 +361,9 @@ const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
       aria-label="Menu"
       onClick={onClick}
       style={glass}
-      className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
+      className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto [--lg-bg:rgba(255,255,255,0.02)] [--lg-bg-2:rgba(255,255,255,0.02)] dark:[--lg-bg:rgba(20,22,24,0.1)] dark:[--lg-bg-2:rgba(20,22,24,0.06)] [--lg-shadow:0_10px_28px_-8px_rgba(15,41,33,0.2),inset_0_0_0_1px_rgba(255,255,255,0.7)] dark:[--lg-shadow:0_12px_30px_-8px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.28)]"
     >
-      <Menu className="w-6 h-6 text-foreground relative z-10" />
+      <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
     </motion.button>
   );
 };
