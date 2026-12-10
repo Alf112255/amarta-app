@@ -42,7 +42,8 @@ export default function AmartaLogo({ size = 48, className, light = true, title =
       <Frosted
         uid={uid}
         glow={["#B8EE6A", "#0F8A4F"]}
-        tint={0.82}
+        tint={0.95}
+        fadeY={[5, 59]}
         front={LEAVES}
         glyph={
           <g fill="#fff" fillOpacity="0.85">
