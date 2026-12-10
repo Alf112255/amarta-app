@@ -188,7 +188,7 @@ const ProfilePage = () => {
               </span>
               <span>
                 <span className="block text-sm font-semibold text-foreground">Efek kaca</span>
-                <span className="block text-[12px] text-muted-foreground leading-snug">Pilih "Ringan" bila animasi terasa patah-patah di HP-mu.</span>
+                <span className="block text-[12px] text-muted-foreground leading-snug">"Penuh": liquid glass lengkap. Pilih "Ringan" hanya bila animasi terasa patah-patah di HP-mu.</span>
               </span>
             </div>
             <Segmented
@@ -196,7 +196,6 @@ const ProfilePage = () => {
               value={glass}
               onChange={onGlass}
               options={[
-                { value: "auto", label: "Otomatis" },
                 { value: "full", label: "Penuh" },
                 { value: "lite", label: "Ringan" },
               ]}
