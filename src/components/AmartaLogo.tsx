@@ -1,22 +1,13 @@
 import { useId } from "react";
 import { Frosted } from "@/components/GlassIcon";
+import { LOGO_LEAVES, LOGO_VEINS } from "@/components/amartaLogoPaths";
 
 /**
- * Logo AMARTA bergaya kaca buram transparan: lima daun (bentuk logo asli) dari kaca hijau
- * setengah bening dengan tepi bercahaya, di atas cahaya gradien lembut.
+ * Logo AMARTA bergaya kaca buram transparan: bentuk sama persis dengan logo asli (dilacak dari
+ * gambar aslinya), hanya gayanya yang diganti — daun kaca hijau setengah bening dengan tepi
+ * bercahaya, urat daun putih, di atas cahaya gradien lembut.
  */
-const LEAVES = [
-  // daun tengah
-  { d: "M32 8.5 C39.5 16 41 27.5 32 41 C23 27.5 24.5 16 32 8.5 Z" },
-  // tunas kiri & kanan
-  { d: "M21.6 15.5 C25.6 18.4 27.2 25 24.2 30.6 C19.3 28 18.4 20.6 21.6 15.5 Z" },
-  { d: "M42.4 15.5 C38.4 18.4 36.8 25 39.8 30.6 C44.7 28 45.6 20.6 42.4 15.5 Z" },
-  // daun bawah kiri & kanan
-  { d: "M8.5 32.5 C19 31 28.5 36.5 30.8 47 C20.6 48.2 10.8 43.2 8.5 32.5 Z" },
-  { d: "M55.5 32.5 C45 31 35.5 36.5 33.2 47 C43.4 48.2 53.2 43.2 55.5 32.5 Z" },
-];
-
-const VEINS = ["M32 17 V34", "M14.5 36.5 L26 44", "M49.5 36.5 L38 44"];
+const LEAVES = LOGO_LEAVES.map((d) => ({ d }));
 
 type Props = {
   size?: number;
@@ -51,11 +42,11 @@ export default function AmartaLogo({ size = 48, className, light = true, title =
       <Frosted
         uid={uid}
         glow={["#B8EE6A", "#0F8A4F"]}
-        tint={0.68}
+        tint={0.82}
         front={LEAVES}
         glyph={
-          <g stroke="#fff" strokeOpacity="0.75" strokeWidth="1.3" strokeLinecap="round" fill="none">
-            {VEINS.map((d) => (
+          <g fill="#fff" fillOpacity="0.85">
+            {LOGO_VEINS.map((d) => (
               <path key={d} d={d} />
             ))}
           </g>
