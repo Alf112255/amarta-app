@@ -10,6 +10,7 @@ import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
 import { useAlert } from "@/components/AlertPanel";
 import { useTheme } from "@/contexts/ThemeContext";
+import ScrollGlassLayers from "@/components/ScrollGlassLayers";
 import LiquidSwitch from "@/components/LiquidSwitch";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 
@@ -356,8 +357,9 @@ const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
       transition={ios.snappy}
       aria-label="Menu"
       onClick={onClick}
-      className="glass-clear w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
+      className="glass-clear glass-layered w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
     >
+      <ScrollGlassLayers radius={28} />
       <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
     </motion.button>
   );

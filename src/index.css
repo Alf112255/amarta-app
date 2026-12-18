@@ -406,6 +406,24 @@
     inset 0 -12px 20px -14px rgba(10, 40, 32, 0.22),
     0 10px 30px -12px rgba(15, 41, 33, 0.3);
 }
+/* Varian berlapis (dengan <ScrollGlassLayers>): backdrop-filter dipindah ke lapisan anak agar lapisan
+   pembiasan saat scroll bisa melihat konten halaman (induk ber-backdrop-filter akan menghalanginya). */
+.glass-clear.glass-layered {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.glass-clear-backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backdrop-filter: saturate(180%) brightness(1.04);
+  backdrop-filter: saturate(180%) brightness(1.04);
+}
+.dark .glass-clear-backdrop {
+  -webkit-backdrop-filter: saturate(160%) brightness(0.92);
+  backdrop-filter: saturate(160%) brightness(0.92);
+}
 /* kilau tepi kiri-atas & kanan-bawah (seperti cahaya yang membias di tepi kaca) */
 .glass-clear::before {
   content: "";

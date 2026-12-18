@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
+import ScrollGlassLayers from "@/components/ScrollGlassLayers";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
 
@@ -210,8 +211,10 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
-      className="glass-clear rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      className="glass-clear glass-layered rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
     >
+      {/* kaca clear; pembiasan + pelangi tepi muncul saat konten di belakangnya digulir */}
+      <ScrollGlassLayers radius={32} />
       {/* Lensa: posisinya diatur lewat transform (GPU), bukan render React */}
       <div
         ref={lensRef}
