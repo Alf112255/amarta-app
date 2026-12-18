@@ -10,9 +10,9 @@ import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
 import { useAlert } from "@/components/AlertPanel";
 import { useTheme } from "@/contexts/ThemeContext";
+import ScrollGlassLayers from "@/components/ScrollGlassLayers";
 import LiquidSwitch from "@/components/LiquidSwitch";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
-import { useLiquidRefraction } from "@/lib/liquidRefraction";
 
 const PANEL_W = 360;
 const PANEL_H = 540;
@@ -349,20 +349,17 @@ const ConsultationWidget = () => {
   );
 };
 
-/** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium) */
+/** Tombol menu bulat berbahan kaca "clear" (sama dengan navbar, ringan untuk HP) */
 const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
-  const ref = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(ref, { radius: 28, bezel: 14, scale: 36, blur: 1.5, lightIntensity: 0.6, magnify: 0.08, rainbow: 0 });
   return (
     <motion.button
-      ref={ref}
-      whileTap={{ scale: 0.85 }}
-      transition={ios.bouncy}
+      whileTap={{ scale: 0.88 }}
+      transition={ios.snappy}
       aria-label="Menu"
       onClick={onClick}
-      style={glass}
-      className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto [--lg-bg:rgba(255,255,255,0.02)] [--lg-bg-2:rgba(255,255,255,0.02)] dark:[--lg-bg:rgba(20,22,24,0.1)] dark:[--lg-bg-2:rgba(20,22,24,0.06)] [--lg-shadow:0_10px_28px_-8px_rgba(15,41,33,0.2),inset_0_0_0_1px_rgba(255,255,255,0.7)] dark:[--lg-shadow:0_12px_30px_-8px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.28)]"
+      className="glass-clear glass-layered w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
     >
+      <ScrollGlassLayers radius={28} />
       <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
     </motion.button>
   );
@@ -408,15 +405,10 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <DesktopSidebar isDark={isDark} onToggleTheme={toggleTheme} onLogout={handleLogout} />
 
       <main className="flex-1 w-full z-10 overflow-y-auto scroll-smooth flex flex-col pt-[env(safe-area-inset-top)] lg:pl-72">
-        <motion.div
-          key={location.pathname}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={ios.smooth}
-          className="flex-1 w-full pt-6 sm:pt-10 pb-32 lg:pb-12"
-        >
+        {/* animasi masuk halaman lewat CSS (GPU) agar navbar tetap mulus saat halaman baru dimuat */}
+        <div key={location.pathname} className="page-enter flex-1 w-full pt-6 sm:pt-10 pb-32 lg:pb-12">
           {children}
-        </motion.div>
+        </div>
       </main>
 
       <ConsultationWidget />
