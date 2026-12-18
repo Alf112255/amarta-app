@@ -10,7 +10,6 @@ import {
 } from "framer-motion";
 import { HeartPulse } from "lucide-react";
 import { ios } from "@/lib/motion";
-import { useLiquidRefraction } from "@/lib/liquidRefraction";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 
 export const HEART_SIZE = 60;
@@ -88,7 +87,6 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
   const [isDragging, setIsDragging] = useState(false);
   const draggedRef = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(buttonRef, { radius: 22, bezel: 14, scale: 40, blur: 0.8, dispersion: 0.35, lightIntensity: 1, magnify: 0.08 });
 
   // Efek "jelly": tombol sedikit memanjang searah gerakan, seperti tetesan cairan
   const vx = useVelocity(x);
@@ -179,20 +177,19 @@ const FloatingHeartButton = ({ hidden, onTap, onPositionChange }: Props) => {
         initial={false}
         animate={hidden ? { scale: 0.3, opacity: 0 } : { scale: 1, opacity: 1 }}
         transition={ios.bouncy}
-        style={{ scaleX, scaleY, ...glass }}
+        // tanpa filter pembiasan: tombol ini melayang di atas konten yang di-scroll (ringan untuk HP)
+        data-lg-skip=""
+        style={{ scaleX, scaleY }}
         className={`liquid-glass-tint liquid-shimmer w-full h-full rounded-[22px] flex items-center justify-center text-white ${
-          glass.backdropFilter ? "[--lg-bg:rgba(7,102,83,0.55)] [--lg-bg-2:rgba(150,190,40,0.35)]" : ""
-        } ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
         }`}
       >
-        <motion.span
-          animate={isDragging ? { scale: 1 } : { scale: [1, 1.12, 1, 1.08, 1] }}
-          transition={isDragging ? ios.snappy : { duration: 1.6, repeat: Infinity, ease: "easeInOut", times: [0, 0.15, 0.3, 0.45, 0.7] }}
-          className="relative z-10 flex"
+        <span
+          // detak jantung lewat animasi CSS (GPU), bukan JavaScript yang berjalan terus
+          className={`relative z-10 flex ${isDragging ? "" : "heartbeat"}`}
         >
           <HeartPulse className="w-7 h-7 drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]" strokeWidth={2.2} />
-        </motion.span>
+        </span>
       </motion.button>
     </motion.div>
   );

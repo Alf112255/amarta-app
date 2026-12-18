@@ -3,17 +3,65 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
-import { useLiquidRefraction } from "@/lib/liquidRefraction";
-import { useLiquidDrop } from "@/lib/liquidDrop";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
 /**
- * Tab bar ala iOS 26: tekan lalu geser jari di sepanjang bar, gelembung kaca
- * mengikuti jari (sedikit membesar seperti lensa), lalu saat dilepas menempel
- * ke tab terdekat dan membuka halamannya. Ketuk biasa tetap berfungsi.
+ * Gerak lensa dijalankan dengan Web Animations API: dikerjakan GPU/compositor, sehingga tetap
+ * mulus walau thread utama sedang sibuk memuat halaman baru setelah tab diketuk.
+ * Keadaan disimpan di luar komponen karena tab bar dipasang ulang di setiap halaman: animasi
+ * yang sedang berjalan dilanjutkan oleh tab bar di halaman berikutnya tanpa terputus.
+ */
+const GLIDE_MS = 420;
+const GLIDE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+const glide = { from: 0, to: 0, start: 0, known: false };
+
+/** Waktu di timeline animasi dokumen (sama untuk lensa lama & lensa di halaman baru). */
+const now = () => {
+  const t = document.timeline?.currentTime;
+  return typeof t === "number" ? t : performance.now();
+};
+
+function currentX(el: HTMLElement): number {
+  const t = getComputedStyle(el).transform;
+  if (!t || t === "none") return glide.to;
+  return new DOMMatrixReadOnly(t).m41;
+}
+
+/** Jalankan (atau lanjutkan) luncuran lensa dari glide.from ke glide.to. */
+function runGlide(el: HTMLElement) {
+  el.getAnimations().forEach((a) => a.cancel());
+  el.style.transform = `translate3d(${glide.to}px,0,0)`;
+  const dist = glide.to - glide.from;
+  const elapsed = now() - glide.start;
+  if (Math.abs(dist) < 1 || elapsed >= GLIDE_MS) return;
+  // sedikit memanjang di tengah luncuran, lalu kembali normal (tanpa memantul)
+  const stretch = 1 + Math.min(0.16, Math.abs(dist) / 700);
+  const anim = el.animate(
+    [
+      { transform: `translate3d(${glide.from}px,0,0) scaleX(1)` },
+      { transform: `translate3d(${glide.from + dist * 0.55}px,0,0) scaleX(${stretch})`, offset: 0.45 },
+      { transform: `translate3d(${glide.to}px,0,0) scaleX(1)` },
+    ],
+    { duration: GLIDE_MS, easing: GLIDE_EASE },
+  );
+  // semua lensa memakai titik mulai yang sama -> lensa di halaman baru melanjutkan tepat dari posisi lensa lama
+  anim.startTime = glide.start;
+}
+
+function glideTo(el: HTMLElement, to: number) {
+  glide.from = glide.known ? currentX(el) : to;
+  glide.to = to;
+  glide.start = now();
+  glide.known = true;
+  runGlide(el);
+}
+
+/**
+ * Tab bar ala iOS 26 dengan kaca tipe "clear": tekan lalu geser jari di sepanjang bar, lensa
+ * mengikuti jari, lalu saat dilepas menempel ke tab terdekat dan membuka halamannya.
  */
 const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const navigate = useNavigate();
@@ -22,45 +70,48 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
 
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
-  // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
-  // Mengikuti desain Figma "Navbar / Liquid Glass": kaca bening (tanpa frost), pembiasan kuat di tepi
-  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 16, scale: 36, blur: 2.2, lightIntensity: 0.6, rainbow: 0 });
-  const lensGlass = useLiquidRefraction(lensRef, { radius: 22, bezel: 18, scale: 44, blur: 0.8, dispersion: 0.45, lightIntensity: 1, magnify: 0.14 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
-  const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number } | null>(null);
+  const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number; x: number } | null>(null);
+  const frame = useRef(0);
 
   const [itemWidth, setItemWidth] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [hoverIndex, setHoverIndex] = useState(activeIndex);
 
-  // Lensa elastis seperti tetes air: molor saat meluncur, gepeng & memantul saat menempel.
-  // Keadaannya disimpan di luar komponen (layout dipasang ulang tiap halaman) -> tetap mulus.
-  const widthRef = useRef(0);
-  const drop = useLiquidDrop("tabbar", () => widthRef.current);
-
   const measure = () => {
     positions.current = itemRefs.current.map((el) => el?.offsetLeft ?? 0);
-    widthRef.current = itemRefs.current[0]?.offsetWidth ?? 0;
-    setItemWidth(widthRef.current);
+    setItemWidth(itemRefs.current[0]?.offsetWidth ?? 0);
   };
 
   useLayoutEffect(() => {
-    const first = positions.current.length === 0;
     measure();
+    const el = lensRef.current;
     const target = positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0;
-    if (first && !drop.ready) drop.jump(target);
-    else if (first) drop.resume(target); // lanjutkan luncuran dari halaman sebelumnya
-    else if (!pointer.current && Math.abs(drop.target - target) > 1) drop.glide(target);
-
+    if (el && !pointer.current) {
+      if (!glide.known) {
+        glide.from = glide.to = target;
+        glide.known = true;
+        el.style.transform = `translate3d(${target}px,0,0)`;
+      } else if (Math.abs(glide.to - target) > 1) {
+        // pindah halaman lewat cara lain (tautan, tombol kembali): meluncur dari posisi terakhir
+        glide.from = glide.to;
+        glide.to = target;
+        glide.start = now();
+        runGlide(el);
+      } else {
+        runGlide(el); // lanjutkan luncuran yang dimulai di halaman sebelumnya
+      }
+    }
     const onResize = () => {
       measure();
-      drop.jump(positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0);
+      const x = positions.current[activeIndex >= 0 ? activeIndex : 0] ?? 0;
+      glide.from = glide.to = x;
+      if (lensRef.current) runGlide(lensRef.current);
     };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeIndex]);
+  }, [activeIndex, itemWidth]);
 
   const bounds = () => {
     const p = positions.current;
@@ -98,12 +149,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     if (e.button !== 0) return;
     navRef.current?.setPointerCapture(e.pointerId);
     const target = clamp(fingerToX(e.clientX), bounds().min, bounds().max);
-    pointer.current = { id: e.pointerId, startX: e.clientX, moved: false, downIndex: nearestIndex(target) };
+    const downIndex = nearestIndex(target);
+    pointer.current = { id: e.pointerId, startX: e.clientX, moved: false, downIndex, x: target };
     setDragging(true);
     updateHover(target);
-    // Lensa langsung mengalir ke bawah jari
-    drop.setHold(true);
-    drop.glide(target);
+    // lensa langsung meluncur ke tab di bawah jari
+    if (lensRef.current) glideTo(lensRef.current, positions.current[downIndex]);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -111,25 +162,40 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     if (!p || p.id !== e.pointerId) return;
     if (!p.moved && Math.abs(e.clientX - p.startX) < 4) return;
     p.moved = true;
-    const pos = fingerToX(e.clientX);
-    drop.glide(pos);
-    updateHover(pos);
+    p.x = fingerToX(e.clientX);
+    updateHover(p.x);
+    // ikuti jari, paling banyak sekali per frame
+    if (!frame.current) {
+      frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        const el = lensRef.current;
+        const cur = pointer.current;
+        if (!el || !cur) return;
+        el.getAnimations().forEach((a) => a.cancel());
+        el.style.transform = `translate3d(${cur.x}px,0,0)`;
+        glide.from = glide.to = cur.x;
+      });
+    }
   };
 
   const release = (e: React.PointerEvent, cancelled = false) => {
     const p = pointer.current;
     if (!p || p.id !== e.pointerId) return;
     pointer.current = null;
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
     setDragging(false);
 
     // Ketukan biasa: pakai tab di bawah jari; geser: pakai tab terdekat dari lensa
-    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(drop.target) : p.downIndex;
+    const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(p.x) : p.downIndex;
     setHoverIndex(idx);
-    drop.setHold(false);
-    drop.glide(positions.current[idx]);
+    if (lensRef.current) glideTo(lensRef.current, positions.current[idx]);
 
+    // Pindah halaman setelah lensa sempat bergerak 2 frame di GPU, agar render halaman baru (berat)
+    // tidak menunda mulainya animasi
     if (!cancelled && idx !== activeIndex) {
-      navigate(items[idx].path);
+      const path = items[idx].path;
+      requestAnimationFrame(() => requestAnimationFrame(() => navigate(path)));
     }
   };
 
@@ -144,45 +210,29 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
-      className="liquid-glass relative rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none [--lg-bg:rgba(255,255,255,0.1)] [--lg-bg-2:rgba(255,255,255,0.06)] dark:[--lg-bg:rgba(20,22,24,0.18)] dark:[--lg-bg-2:rgba(20,22,24,0.12)] [--lg-shadow:0_10px_28px_-8px_rgba(15,41,33,0.2),inset_0_0_0_1px_rgba(255,255,255,0.7)] dark:[--lg-shadow:0_12px_30px_-8px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.28)]"
-      style={navGlass}
+      className="glass-clear rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
     >
-      {/* Indikator / lensa kaca yang mengikuti jari */}
-      {itemWidth > 0 && (
-        <motion.div
-          aria-hidden
-          className="absolute top-2 bottom-2 left-0 pointer-events-none"
-          // Saat digeser, lensa naik di atas ikon sehingga ikon di bawahnya ikut terbiaskan (seperti iOS 26)
-          style={{ x: drop.pos, width: itemWidth, scaleX: drop.main, scaleY: drop.cross, originX: 0, zIndex: dragging ? 20 : 0 }}
-          initial={false}
-          animate={{ opacity: hasActive ? 1 : 0 }}
-          transition={ios.snappy}
-        >
+      {/* Lensa: posisinya diatur lewat transform (GPU), bukan render React */}
+      <div
+        ref={lensRef}
+        aria-hidden
+        className="absolute top-2 bottom-2 left-0 pointer-events-none will-change-transform"
+        style={{ width: itemWidth || 64, opacity: hasActive && itemWidth ? 1 : 0, zIndex: dragging ? 20 : 0, transition: "opacity 0.2s" }}
+      >
+        <motion.div className="absolute inset-0 rounded-[22px]" animate={{ scale: dragging ? 1.08 : 1 }} transition={ios.snappy}>
+          {/* Warna aktif: memudar saat jari menggeser, berganti jadi kaca bening */}
           <motion.div
-            className="absolute inset-0 rounded-[22px]"
-            animate={{ scale: dragging ? 1.08 : 1 }}
-            transition={ios.bouncy}
-          >
-            {/* Warna aktif: memudar saat jari menggeser, berganti jadi kaca bening */}
-            <motion.div
-              className="absolute inset-0 rounded-[22px] bg-gradient-to-r from-[#076653] to-[#9DB51E] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_6px_16px_-4px_rgba(7,102,83,0.5)]"
-              animate={{ opacity: dragging ? 0 : 1 }}
-              transition={ios.snappy}
-            />
-            <motion.div
-              ref={lensRef}
-              className={`liquid-glass absolute inset-0 rounded-[22px] [--lg-shadow:0_10px_28px_-6px_rgba(7,102,83,0.45),0_0_0_1px_rgba(7,102,83,0.12)] ${
-                lensGlass.backdropFilter
-                  ? "[--lg-bg:rgba(255,255,255,0.14)] [--lg-bg-2:rgba(255,255,255,0.04)]"
-                  : "[--lg-bg:rgba(255,255,255,0.55)] [--lg-bg-2:rgba(255,255,255,0.2)] dark:[--lg-bg:rgba(255,255,255,0.2)] dark:[--lg-bg-2:rgba(255,255,255,0.06)]"
-              }`}
-              style={lensGlass}
-              animate={{ opacity: dragging ? 1 : 0 }}
-              transition={ios.snappy}
-            />
-          </motion.div>
+            className="absolute inset-0 rounded-[22px] bg-gradient-to-r from-[#076653] to-[#9DB51E] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_6px_16px_-4px_rgba(7,102,83,0.5)]"
+            animate={{ opacity: dragging ? 0 : 1 }}
+            transition={{ duration: 0.18 }}
+          />
+          <motion.div
+            className="glass-clear absolute inset-0 rounded-[22px]"
+            animate={{ opacity: dragging ? 1 : 0 }}
+            transition={{ duration: 0.18 }}
+          />
         </motion.div>
-      )}
+      </div>
 
       {items.map((item, i) => {
         const isShown = i === shownIndex;
@@ -203,17 +253,13 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
                 ? "text-white"
                 : isShown
                   ? "text-[#076653] dark:text-[#E3EF26]"
-                  : "text-gray-600 dark:text-gray-300"
+                  : "text-gray-700 dark:text-gray-200"
             }`}
           >
-            <motion.span
-              className="flex"
-              animate={{ scale: dragging && isShown ? 1.1 : 1, y: dragging && isShown ? -1 : 0 }}
-              transition={ios.bouncy}
-            >
+            <span className={`flex transition-transform duration-200 ${dragging && isShown ? "scale-110 -translate-y-px" : ""}`}>
               <item.icon className="w-5 h-5 glass-halo-icon" strokeWidth={isShown ? 2.5 : 2} />
-            </motion.span>
-            <span className={`text-[10px] font-semibold tracking-tight ${onColor ? "" : "glass-halo"}`}>{item.label}</span>
+            </span>
+            <span className={`text-[10px] font-bold tracking-tight ${onColor ? "" : "glass-halo"}`}>{item.label}</span>
           </button>
         );
       })}
