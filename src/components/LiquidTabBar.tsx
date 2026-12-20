@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
-import ScrollGlassLayers from "@/components/ScrollGlassLayers";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
 
@@ -61,8 +61,8 @@ function glideTo(el: HTMLElement, to: number) {
 }
 
 /**
- * Tab bar ala iOS 26 dengan kaca tipe "clear": tekan lalu geser jari di sepanjang bar, lensa
- * mengikuti jari, lalu saat dilepas menempel ke tab terdekat dan membuka halamannya.
+ * Tab bar ala iOS 26: tekan lalu geser jari di sepanjang bar, gelembung kaca mengikuti jari
+ * (dengan pantulan cahaya), lalu saat dilepas menempel ke tab terdekat dan membuka halamannya.
  */
 const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const navigate = useNavigate();
@@ -71,6 +71,11 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
 
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
+  const lensGlassRef = useRef<HTMLDivElement>(null);
+  // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
+  // kaca benar-benar bening: tanpa blur, bentuknya dari tepi tebal yang membiaskan & bercahaya
+  const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 24, scale: 64, blur: 0, lightIntensity: 0.85, magnify: 0.05, rainbow: 0 });
+  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 9, scale: 20, blur: 0, dispersion: 0.32, lightIntensity: 0.9, magnify: 0.16, rainbow: 0.22 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number; x: number } | null>(null);
@@ -211,10 +216,10 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
-      className="glass-clear glass-layered rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      // Kaca bening ala iOS: latar tampak lembut di dalamnya, tepi tebal bercahaya & membiaskan
+      className="liquid-glass tabbar-glass relative rounded-[34px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      style={navGlass}
     >
-      {/* kaca clear; pembiasan + pelangi tepi muncul saat konten di belakangnya digulir */}
-      <ScrollGlassLayers radius={32} />
       {/* Lensa: posisinya diatur lewat transform (GPU), bukan render React */}
       <div
         ref={lensRef}
@@ -222,24 +227,28 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
         className="absolute top-2 bottom-2 left-0 pointer-events-none will-change-transform"
         style={{ width: itemWidth || 64, opacity: hasActive && itemWidth ? 1 : 0, zIndex: dragging ? 20 : 0, transition: "opacity 0.2s" }}
       >
-        <motion.div className="absolute inset-0 rounded-[22px]" animate={{ scale: dragging ? 1.08 : 1 }} transition={ios.snappy}>
-          {/* Warna aktif: memudar saat jari menggeser, berganti jadi kaca bening */}
+        {/* saat digeser: gelembung kaca membesar melewati tinggi bar, seperti lensa pembesar iOS */}
+        <motion.div className="absolute inset-0" animate={{ scaleX: dragging ? 1.22 : 1, scaleY: dragging ? 1.32 : 1 }} transition={ios.snappy}>
+          {/* tab aktif: pil kaca gelap transparan */}
           <motion.div
-            className="absolute inset-0 rounded-[22px] bg-gradient-to-r from-[#076653] to-[#9DB51E] shadow-[inset_0_1px_1px_rgba(255,255,255,0.5),0_6px_16px_-4px_rgba(7,102,83,0.5)]"
+            className="tabbar-active absolute inset-0 rounded-[26px]"
             animate={{ opacity: dragging ? 0 : 1 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           />
+          {/* gelembung bening yang memperbesar & membiaskan cahaya (semburat jingga-biru di tepinya) */}
           <motion.div
-            className="glass-clear absolute inset-0 rounded-[22px]"
+            ref={lensGlassRef}
+            className={`tabbar-bubble absolute inset-0 rounded-[26px] ${lensGlass.backdropFilter ? "" : "tabbar-bubble-fallback"}`}
+            style={lensGlass}
             animate={{ opacity: dragging ? 1 : 0 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           />
         </motion.div>
       </div>
 
       {items.map((item, i) => {
         const isShown = i === shownIndex;
-        const onColor = isShown && !dragging;
+        const onActive = isShown && !dragging;
         return (
           <button
             key={item.id}
@@ -251,18 +260,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
               }
             }}
             aria-current={i === activeIndex ? "page" : undefined}
-            className={`relative z-10 flex flex-col items-center justify-center gap-1 w-[64px] sm:w-[80px] py-2 rounded-[22px] transition-colors duration-200 ${
-              onColor
-                ? "text-white"
-                : isShown
-                  ? "text-[#076653] dark:text-[#E3EF26]"
-                  : "text-gray-700 dark:text-gray-200"
+            className={`relative z-10 flex flex-col items-center justify-center gap-1 w-[64px] sm:w-[80px] py-2 rounded-[26px] transition-colors duration-200 ${
+              onActive ? "text-white" : "text-foreground/85"
             }`}
           >
-            <span className={`flex transition-transform duration-200 ${dragging && isShown ? "scale-110 -translate-y-px" : ""}`}>
-              <item.icon className="w-5 h-5 glass-halo-icon" strokeWidth={isShown ? 2.5 : 2} />
-            </span>
-            <span className={`text-[10px] font-bold tracking-tight ${onColor ? "" : "glass-halo"}`}>{item.label}</span>
+            <item.icon className={`w-[22px] h-[22px] ${onActive ? "" : "glass-halo-icon"}`} strokeWidth={isShown ? 2.4 : 2} />
+            <span className={`text-[11px] font-semibold tracking-tight leading-none ${onActive ? "" : "glass-halo"}`}>{item.label}</span>
           </button>
         );
       })}

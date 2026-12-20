@@ -10,8 +10,8 @@ import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
 import { useAlert } from "@/components/AlertPanel";
 import { useTheme } from "@/contexts/ThemeContext";
-import ScrollGlassLayers from "@/components/ScrollGlassLayers";
-import LiquidSwitch from "@/components/LiquidSwitch";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
+import ThemeToggle from "@/components/ThemeToggle";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 
 const PANEL_W = 360;
@@ -349,17 +349,20 @@ const ConsultationWidget = () => {
   );
 };
 
-/** Tombol menu bulat berbahan kaca "clear" (sama dengan navbar, ringan untuk HP) */
+/** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium)  */
 const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 20, scale: 56, blur: 0, lightIntensity: 0.85, magnify: 0.1, rainbow: 0 });
   return (
     <motion.button
-      whileTap={{ scale: 0.88 }}
-      transition={ios.snappy}
+      ref={ref}
+      whileTap={{ scale: 0.85 }}
+      transition={ios.bouncy}
       aria-label="Menu"
       onClick={onClick}
-      className="glass-clear glass-layered w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
+      style={glass}
+      className="liquid-glass tabbar-glass w-[60px] h-[60px] shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
     >
-      <ScrollGlassLayers radius={28} />
       <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
     </motion.button>
   );
@@ -443,7 +446,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
               <div className="flex-1 space-y-4">
                 <div className="liquid-glass w-full flex items-center justify-between pl-4 pr-3 py-3 rounded-[24px] text-foreground">
                   <div className="relative z-10 flex items-center gap-3">{isDark ? <Moon className="w-5 h-5 text-blue-400" /> : <Sun className="w-5 h-5 text-yellow-500" />}<span className="font-bold text-xs">{isDark ? "Mode gelap" : "Mode terang"}</span></div>
-                  <span className="relative z-10 flex"><LiquidSwitch checked={isDark} onChange={toggleTheme} label="Mode gelap" /></span>
+                  <span className="relative z-10 flex"><ThemeToggle checked={isDark} onChange={toggleTheme} label="Mode gelap" /></span>
                 </div>
                 <div className="pt-6 space-y-2">
                   <button onClick={() => { navigate("/profile"); setIsSidebarOpen(false); }} className="w-full flex items-center gap-4 p-4 hover:bg-gray-50 dark:hover:bg-white/5 rounded-[22px] transition-all group text-foreground"><UserRound className="w-5 h-5 text-[#076653] group-hover:scale-110 transition-transform" /><span className="font-bold text-xs">Profil</span></button>

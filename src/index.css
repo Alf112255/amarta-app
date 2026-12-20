@@ -325,20 +325,20 @@
     --lg-bg-2: rgba(255, 255, 255, 0);
   }
   :where(.lg-refract) .liquid-glass-card:where([data-lg-on]) {
-    --lg-bg: rgba(255, 255, 255, 0.06);
-    --lg-bg-2: rgba(255, 255, 255, 0.02);
+    --lg-bg: rgba(255, 255, 255, 0.1);
+    --lg-bg-2: rgba(255, 255, 255, 0.03);
   }
   :where(.lg-refract) .liquid-glass-thick:where([data-lg-on]) {
-    --lg-bg: rgba(255, 255, 255, 0.12);
-    --lg-bg-2: rgba(255, 255, 255, 0.05);
+    --lg-bg: rgba(255, 255, 255, 0.2);
+    --lg-bg-2: rgba(255, 255, 255, 0.1);
   }
   :where(.lg-refract).dark .liquid-glass:where([data-lg-on]) {
     --lg-bg: rgba(18, 18, 20, 0.08);
     --lg-bg-2: rgba(18, 18, 20, 0.02);
   }
   :where(.lg-refract).dark .liquid-glass-card:where([data-lg-on]) {
-    --lg-bg: rgba(18, 20, 22, 0.12);
-    --lg-bg-2: rgba(18, 20, 22, 0.05);
+    --lg-bg: rgba(18, 20, 22, 0.16);
+    --lg-bg-2: rgba(18, 20, 22, 0.08);
   }
   :where(.lg-refract).dark .liquid-glass-thick:where([data-lg-on]) {
     --lg-bg: rgba(22, 22, 24, 0.34);
@@ -390,68 +390,111 @@
 @media (prefers-reduced-motion: reduce) { .login-light { animation: none; } }
 .lg-lite .login-light { animation: none; }
 
-/* Kaca tipe "clear" (seperti Liquid Glass iOS mode Clear): sangat bening, tanpa blur & tanpa
-   filter SVG — hanya penguat warna latar + tepi cahaya + bayangan dalam yang memberi ketebalan.
-   Sangat ringan untuk GPU, dipakai elemen yang selalu tampil & bergerak di HP (navbar, lensa, menu). */
-.glass-clear {
-  position: relative;
-  isolation: isolate;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.07));
-  -webkit-backdrop-filter: saturate(180%) brightness(1.04);
-  backdrop-filter: saturate(180%) brightness(1.04);
+/* Navbar ala iOS Liquid Glass (lihat referensi pengguna): kaca bening dengan latar yang tampak
+   lembut di dalamnya, tepi tebal bercahaya, pil gelap transparan untuk tab aktif. */
+.liquid-glass.tabbar-glass {
+  --lg-bg: rgba(255, 255, 255, 0.03);
+  --lg-bg-2: rgba(255, 255, 255, 0.01);
   box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.95),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.35),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    inset 0 -12px 20px -14px rgba(10, 40, 32, 0.22),
-    0 10px 30px -12px rgba(15, 41, 33, 0.3);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 -14px 22px -16px rgba(10, 30, 25, 0.22),
+    0 14px 34px -12px rgba(15, 35, 30, 0.32);
 }
-/* Varian berlapis (dengan <ScrollGlassLayers>): backdrop-filter dipindah ke lapisan anak agar lapisan
-   pembiasan saat scroll bisa melihat konten halaman (induk ber-backdrop-filter akan menghalanginya). */
-.glass-clear.glass-layered {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+.dark .liquid-glass.tabbar-glass {
+  --lg-bg: rgba(40, 44, 46, 0.08);
+  --lg-bg-2: rgba(24, 26, 28, 0.04);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -14px 22px -16px rgba(0, 0, 0, 0.6),
+    0 14px 34px -12px rgba(0, 0, 0, 0.6);
 }
-.glass-clear-backdrop {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  -webkit-backdrop-filter: saturate(180%) brightness(1.04);
-  backdrop-filter: saturate(180%) brightness(1.04);
+/* tanpa kilau susu di dalam kaca: benar-benar bening */
+.liquid-glass.tabbar-glass::after { opacity: 0; }
+
+.tabbar-active {
+  background: linear-gradient(180deg, rgba(38, 44, 42, 0.52), rgba(20, 26, 24, 0.6));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 12px -4px rgba(0, 0, 0, 0.35);
 }
-.dark .glass-clear-backdrop {
-  -webkit-backdrop-filter: saturate(160%) brightness(0.92);
-  backdrop-filter: saturate(160%) brightness(0.92);
+.dark .tabbar-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
 }
-/* kilau tepi kiri-atas & kanan-bawah (seperti cahaya yang membias di tepi kaca) */
-.glass-clear::before {
+/* gelembung lensa saat digeser: bening, tepi tipis bercahaya; pembesaran & semburat warna dari filter */
+.tabbar-bubble {
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 -6px 12px -8px rgba(0, 0, 0, 0.2),
+    0 10px 26px -8px rgba(0, 0, 0, 0.3);
+}
+.tabbar-bubble-fallback {
+  background: rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+  backdrop-filter: blur(2px) saturate(160%);
+}
+
+/* Tombol mode terang/gelap: jalur gelap cekung + tepi bercahaya (kuning ↔ biru) + kenop bulat */
+.theme-toggle {
+  background: linear-gradient(180deg, #05070b, #1a1f28);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.85),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    0 0 18px -3px var(--tt-glow);
+  transition: box-shadow 0.35s ease;
+}
+.theme-toggle.is-light { --tt-glow: rgba(255, 196, 60, 0.7); }
+.theme-toggle.is-dark { --tt-glow: rgba(59, 130, 246, 0.75); }
+/* tepi bercahaya: kuning di sisi matahari, biru di sisi bulan; sisi yang aktif lebih terang */
+.theme-toggle::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.2px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 65%, rgba(255, 255, 255, 0.6));
+  padding: 1.6px;
+  background: linear-gradient(90deg, #ffc93c 0%, rgba(255, 201, 60, 0.25) 42%, rgba(59, 130, 246, 0.25) 58%, #3b82f6 100%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   pointer-events: none;
 }
-.dark .glass-clear {
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.01) 45%, rgba(255, 255, 255, 0.04));
-  -webkit-backdrop-filter: saturate(160%) brightness(0.92);
-  backdrop-filter: saturate(160%) brightness(0.92);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 -12px 20px -14px rgba(0, 0, 0, 0.5),
-    0 12px 30px -10px rgba(0, 0, 0, 0.55);
+.theme-toggle.is-light::before { background: linear-gradient(90deg, #ffd24d 0%, #ffc93c 30%, rgba(255, 201, 60, 0.3) 60%, rgba(59, 130, 246, 0.35) 100%); }
+.theme-toggle.is-dark::before { background: linear-gradient(90deg, rgba(255, 201, 60, 0.35) 0%, rgba(59, 130, 246, 0.3) 40%, #3b82f6 70%, #60a5fa 100%); }
+.theme-toggle .theme-toggle-sun { opacity: 0.25; }
+.theme-toggle .theme-toggle-moon { opacity: 0.25; }
+.theme-toggle.is-dark .theme-toggle-sun { opacity: 0.95; filter: drop-shadow(0 0 4px rgba(255, 196, 60, 0.7)); }
+.theme-toggle.is-light .theme-toggle-moon { opacity: 0.9; filter: drop-shadow(0 0 4px rgba(120, 160, 255, 0.7)); }
+.theme-toggle-knob {
+  z-index: 1;
+  transition: background 0.35s ease, box-shadow 0.35s ease;
 }
-.dark .glass-clear::before {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, 0) 65%, rgba(255, 255, 255, 0.25));
+.theme-toggle.is-dark .theme-toggle-knob {
+  background: radial-gradient(circle at 35% 30%, #4a68e0 0%, #1c2f8f 55%, #0d1857 100%);
+  box-shadow:
+    0 0 0 2px #5b6270,
+    0 0 0 3px rgba(255, 255, 255, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(59, 130, 246, 0.55);
+}
+.theme-toggle.is-light .theme-toggle-knob {
+  background: radial-gradient(circle at 35% 30%, #ffe48a 0%, #ffb524 58%, #ef8a10 100%);
+  box-shadow:
+    0 0 0 2px #6b6252,
+    0 0 0 3px rgba(255, 255, 255, 0.14),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6),
+    0 3px 8px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(255, 190, 50, 0.55);
 }
 
-/* Detak jantung tombol konsultasi */
+/* Detak jantung tombol konsultasi (CSS/GPU, tampilan sama seperti sebelumnya) */
 @keyframes heartbeat {
   0%, 70%, 100% { transform: scale(1); }
   15% { transform: scale(1.12); }
@@ -461,23 +504,19 @@
 .heartbeat { animation: heartbeat 1.6s ease-in-out infinite; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .heartbeat { animation: none; } }
 
-/* Masuk halaman: animasi CSS (dikerjakan GPU, tidak tersendat saat halaman baru sedang dimuat) */
+/* Masuk halaman: animasi CSS (GPU, tidak tersendat saat halaman baru sedang dimuat) */
 @keyframes page-enter {
-  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
   to { opacity: 1; transform: none; }
 }
-.page-enter { animation: page-enter 0.32s cubic-bezier(0.32, 0.72, 0, 1) both; }
+.page-enter { animation: page-enter 0.4s cubic-bezier(0.32, 0.72, 0, 1) both; }
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 
 /* Label & ikon di atas kaca bening (navbar): halo tipis agar tetap terbaca di atas konten apa pun */
-.glass-halo {
-  text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 8px rgba(255, 255, 255, 0.95), 0 0 14px rgba(255, 255, 255, 0.8);
-}
-.dark .glass-halo {
-  text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.75);
-}
-.glass-halo-icon { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)); }
-.dark .glass-halo-icon { filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 5px rgba(0, 0, 0, 0.9)); }
+.glass-halo { text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.9); }
+.dark .glass-halo { text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); }
+.glass-halo-icon { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+.dark .glass-halo-icon { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85)); }
 
 /* Mode kaca ringan (perangkat lemah / FPS rendah, lihat lib/glassQuality): tanpa pembiasan SVG,
    blur lebih kecil (jauh lebih ringan digambar ulang tiap frame), lapisan sedikit lebih pekat agar

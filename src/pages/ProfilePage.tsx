@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronRight, Globe, LogOut, Moon, Phone, Sparkles, Sun, Trash2 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import PageHeader from "@/components/PageHeader";
-import LiquidSwitch from "@/components/LiquidSwitch";
+import ThemeToggle from "@/components/ThemeToggle";
 import GlassIcon, { type GlassIconKind } from "@/components/GlassIcon";
 import AmartaLogo from "@/components/AmartaLogo";
 import { useAlert } from "@/components/AlertPanel";
@@ -179,7 +179,7 @@ const ProfilePage = () => {
           <Row
             icon={isDark ? <Moon className="w-[18px] h-[18px] text-blue-400" /> : <Sun className="w-[18px] h-[18px] text-yellow-500" />}
             title={isDark ? "Mode gelap" : "Mode terang"}
-            right={<LiquidSwitch checked={isDark} onChange={toggleTheme} label="Mode gelap" />}
+            right={<ThemeToggle checked={isDark} onChange={toggleTheme} label="Mode gelap" />}
           />
           <div className="px-4 py-3.5">
             <div className="flex items-center gap-3 mb-3">
