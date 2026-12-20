@@ -7,6 +7,7 @@ import { ios } from "@/lib/motion";
 import { fetchMoods, saveMood } from "@/lib/history";
 import { dateKey, MOODS } from "@/lib/insights";
 import { GlassMood } from "@/components/GlassIcon";
+import { morphStyle, withViewTransition } from "@/lib/viewTransition";
 
 /** Kartu "Apa perasaanmu?" di Dashboard: pilih mood hari ini + catatan jurnal singkat, tersimpan ke Supabase. */
 const MoodCheckIn = () => {
@@ -134,7 +135,8 @@ const MoodCheckIn = () => {
       {missing && <p className="text-[11px] text-muted-foreground mt-3 px-1">Penyimpanan mood belum diaktifkan.</p>}
 
       <button
-        onClick={() => navigate("/mood")}
+        onClick={() => withViewTransition(() => navigate("/mood"))}
+        style={morphStyle("/mood")}
         className="mt-3 w-full flex items-center justify-between px-1 pt-3 border-t border-foreground/5 text-xs font-semibold text-[#076653] dark:text-[#E3EF26]"
       >
         <span className="flex items-center gap-1.5"><CalendarDays className="w-4 h-4" /> Jurnal & kalender mood</span>

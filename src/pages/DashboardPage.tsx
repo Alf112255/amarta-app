@@ -7,6 +7,7 @@ import MoodCheckIn from "@/components/MoodCheckIn";
 import NrimoTrackerLive from "@/components/NrimoTrackerLive";
 import { ios } from "@/lib/motion";
 import GlassIcon from "@/components/GlassIcon";
+import { morphStyle, withViewTransition } from "@/lib/viewTransition";
 
 const DashboardPage = () => {
   const { t } = useLanguage();
@@ -87,7 +88,9 @@ const DashboardPage = () => {
               key={idx} 
               whileTap={{ scale: 0.95 }}
               transition={ios.snappy}
-              onClick={() => navigate(card.path)} 
+              // kartu ini berubah bentuk (morph) menjadi judul halaman tujuan
+              onClick={() => withViewTransition(() => navigate(card.path))}
+              style={morphStyle(card.path)}
               className="liquid-glass-card p-4 text-left flex flex-col items-start rounded-[28px]"
             >
               <div className="w-10 h-10 flex items-center justify-center mb-3">
