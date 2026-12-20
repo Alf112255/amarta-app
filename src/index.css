@@ -390,43 +390,107 @@
 @media (prefers-reduced-motion: reduce) { .login-light { animation: none; } }
 .lg-lite .login-light { animation: none; }
 
-/* Pantulan cahaya pada kaca (seperti iOS): saat kaca bergeser atau konten di belakangnya digulir,
-   kilau cahaya lembut bersemu jingga → putih → biru menyapu permukaan kaca, lalu memudar saat diam.
-   Hanya transform & opacity (dikerjakan GPU) — ringan untuk HP. */
-.light-sheen {
+/* Navbar ala iOS Liquid Glass (lihat referensi pengguna): kaca bening dengan latar yang tampak
+   lembut di dalamnya, tepi tebal bercahaya, pil gelap transparan untuk tab aktif. */
+.liquid-glass.tabbar-glass {
+  --lg-bg: rgba(255, 255, 255, 0.16);
+  --lg-bg-2: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 -14px 22px -16px rgba(10, 30, 25, 0.28),
+    inset 0 12px 18px -16px rgba(255, 255, 255, 0.9),
+    0 14px 34px -12px rgba(15, 35, 30, 0.35);
+}
+.dark .liquid-glass.tabbar-glass {
+  --lg-bg: rgba(40, 44, 46, 0.32);
+  --lg-bg-2: rgba(24, 26, 28, 0.24);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -14px 22px -16px rgba(0, 0, 0, 0.6),
+    0 14px 34px -12px rgba(0, 0, 0, 0.6);
+}
+.tabbar-active {
+  background: linear-gradient(180deg, rgba(38, 44, 42, 0.52), rgba(20, 26, 24, 0.6));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 4px 12px -4px rgba(0, 0, 0, 0.35);
+}
+.dark .tabbar-active {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+/* gelembung lensa saat digeser: bening, tepi tipis bercahaya; pembesaran & semburat warna dari filter */
+.tabbar-bubble {
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 -6px 12px -8px rgba(0, 0, 0, 0.2),
+    0 10px 26px -8px rgba(0, 0, 0, 0.3);
+}
+.tabbar-bubble-fallback {
+  background: rgba(255, 255, 255, 0.35);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+  backdrop-filter: blur(2px) saturate(160%);
+}
+
+/* Tombol mode terang/gelap: jalur gelap cekung + tepi bercahaya (kuning ↔ biru) + kenop bulat */
+.theme-toggle {
+  background: linear-gradient(180deg, #05070b, #1a1f28);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.85),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.08),
+    0 0 18px -3px var(--tt-glow);
+  transition: box-shadow 0.35s ease;
+}
+.theme-toggle.is-light { --tt-glow: rgba(255, 196, 60, 0.7); }
+.theme-toggle.is-dark { --tt-glow: rgba(59, 130, 246, 0.75); }
+/* tepi bercahaya: kuning di sisi matahari, biru di sisi bulan; sisi yang aktif lebih terang */
+.theme-toggle::before {
+  content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  overflow: hidden;
+  padding: 1.6px;
+  background: linear-gradient(90deg, #ffc93c 0%, rgba(255, 201, 60, 0.25) 42%, rgba(59, 130, 246, 0.25) 58%, #3b82f6 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
   pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.theme-toggle.is-light::before { background: linear-gradient(90deg, #ffd24d 0%, #ffc93c 30%, rgba(255, 201, 60, 0.3) 60%, rgba(59, 130, 246, 0.35) 100%); }
+.theme-toggle.is-dark::before { background: linear-gradient(90deg, rgba(255, 201, 60, 0.35) 0%, rgba(59, 130, 246, 0.3) 40%, #3b82f6 70%, #60a5fa 100%); }
+.theme-toggle .theme-toggle-sun { opacity: 0.25; }
+.theme-toggle .theme-toggle-moon { opacity: 0.25; }
+.theme-toggle.is-dark .theme-toggle-sun { opacity: 0.95; filter: drop-shadow(0 0 4px rgba(255, 196, 60, 0.7)); }
+.theme-toggle.is-light .theme-toggle-moon { opacity: 0.9; filter: drop-shadow(0 0 4px rgba(120, 160, 255, 0.7)); }
+.theme-toggle-knob {
   z-index: 1;
+  transition: background 0.35s ease, box-shadow 0.35s ease;
 }
-.light-sheen.is-on { opacity: 1; transition-duration: 0.15s; }
-.sheen-beam {
-  position: absolute;
-  top: -40%;
-  bottom: -40%;
-  left: 0;
-  width: 70%;
-  background: linear-gradient(
-    100deg,
-    transparent 0%,
-    rgba(255, 168, 92, 0.0) 12%,
-    rgba(255, 168, 92, 0.32) 30%,
-    rgba(255, 244, 228, 0.62) 46%,
-    rgba(255, 255, 255, 0.7) 50%,
-    rgba(214, 232, 255, 0.6) 54%,
-    rgba(110, 168, 255, 0.3) 70%,
-    rgba(110, 168, 255, 0) 88%,
-    transparent 100%
-  );
-  transform: translate3d(-110%, 0, 0) skewX(-14deg);
-  will-change: transform;
+.theme-toggle.is-dark .theme-toggle-knob {
+  background: radial-gradient(circle at 35% 30%, #4a68e0 0%, #1c2f8f 55%, #0d1857 100%);
+  box-shadow:
+    0 0 0 2px #5b6270,
+    0 0 0 3px rgba(255, 255, 255, 0.12),
+    inset 0 1px 2px rgba(255, 255, 255, 0.45),
+    0 3px 8px rgba(0, 0, 0, 0.6),
+    0 0 12px rgba(59, 130, 246, 0.55);
 }
-.dark .sheen-beam { opacity: 0.75; }
-@media (prefers-reduced-motion: reduce) { .light-sheen { display: none; } }
+.theme-toggle.is-light .theme-toggle-knob {
+  background: radial-gradient(circle at 35% 30%, #ffe48a 0%, #ffb524 58%, #ef8a10 100%);
+  box-shadow:
+    0 0 0 2px #6b6252,
+    0 0 0 3px rgba(255, 255, 255, 0.14),
+    inset 0 1px 2px rgba(255, 255, 255, 0.6),
+    0 3px 8px rgba(0, 0, 0, 0.55),
+    0 0 12px rgba(255, 190, 50, 0.55);
+}
 
 /* Detak jantung tombol konsultasi (CSS/GPU, tampilan sama seperti sebelumnya) */
 @keyframes heartbeat {

@@ -9,7 +9,7 @@ import AmartaLogo from "@/components/AmartaLogo";
 import { ios } from "@/lib/motion";
 import { useLiquidRefraction } from "@/lib/liquidRefraction";
 import { useLiquidDrop } from "@/lib/liquidDrop";
-import LiquidSwitch from "@/components/LiquidSwitch";
+import ThemeToggle from "@/components/ThemeToggle";
 
 type Item = { label: string; icon: LucideIcon; path: string };
 
@@ -259,7 +259,7 @@ const DesktopSidebar = ({ isDark, onToggleTheme, onLogout }: { isDark: boolean; 
             {isDark ? <Moon className="w-[18px] h-[18px] text-blue-400" /> : <Sun className="w-[18px] h-[18px] text-yellow-500" />}
             {isDark ? "Mode gelap" : "Mode terang"}
           </span>
-          <LiquidSwitch checked={isDark} onChange={onToggleTheme} label="Mode gelap" />
+          <ThemeToggle checked={isDark} onChange={onToggleTheme} label="Mode gelap" />
         </div>
         <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-semibold text-red-500 hover:bg-red-500/10 transition-colors">
           <LogOut className="w-[18px] h-[18px]" /> Keluar
