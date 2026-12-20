@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { ios } from "@/lib/motion";
 
@@ -40,20 +41,71 @@ const Moon = ({ className, color }: { className?: string; color: string }) => (
   </svg>
 );
 
+const X_OFF = PAD;
+const X_ON = W - KNOB - PAD;
+
 export default function ThemeToggle({ checked, onChange, label = "Mode gelap" }: { checked: boolean; onChange: (next: boolean) => void; label?: string }) {
-  const dark = checked;
+  const [pressed, setPressed] = useState(false);
+  const [dragX, setDragX] = useState<number | null>(null);
+  const drag = useRef<{ id: number; startX: number; moved: boolean } | null>(null);
+
+  const toggle = (next: boolean) => {
+    if (next !== checked) {
+      navigator.vibrate?.(8);
+      onChange(next);
+    }
+  };
+
+  // Tekan: kenop membesar; geser: kenop mengikuti jari; lepas: menempel ke sisi terdekat
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, startX: e.clientX, moved: false };
+    setPressed(true);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) < 3) return;
+    d.moved = true;
+    const base = checked ? X_ON : X_OFF;
+    setDragX(Math.min(X_ON + 3, Math.max(X_OFF - 3, base + dx)));
+  };
+  const end = (e: React.PointerEvent, cancelled = false) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    setPressed(false);
+    if (!cancelled) {
+      if (d.moved && dragX !== null) toggle(dragX > (X_OFF + X_ON) / 2);
+      else toggle(!checked);
+    }
+    setDragX(null);
+  };
+
+  // tampilan mengikuti posisi kenop saat digeser (melewati tengah = sisi seberang)
+  const x = dragX ?? (checked ? X_ON : X_OFF);
+  const dark = dragX !== null ? dragX > (X_OFF + X_ON) / 2 : checked;
+
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={dark}
+      aria-checked={checked}
       aria-label={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        navigator.vibrate?.(8);
-        onChange(!dark);
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={(e) => end(e)}
+      onPointerCancel={(e) => end(e, true)}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          toggle(!checked);
+        }
       }}
-      className={`theme-toggle ${dark ? "is-dark" : "is-light"} relative shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/60`}
+      className={`theme-toggle ${dark ? "is-dark" : "is-light"} relative shrink-0 rounded-full outline-none touch-none select-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/60`}
       style={{ width: W, height: H }}
     >
       {/* ikon redup di jalur (sisi yang tidak ditutupi kenop) */}
@@ -63,8 +115,8 @@ export default function ThemeToggle({ checked, onChange, label = "Mode gelap" }:
         className="theme-toggle-knob absolute top-1/2 rounded-full flex items-center justify-center"
         style={{ width: KNOB, height: KNOB, marginTop: -KNOB / 2, left: 0 }}
         initial={false}
-        animate={{ x: dark ? W - KNOB - PAD : PAD }}
-        transition={ios.snappy}
+        animate={{ x, scaleX: pressed && dragX !== null ? 1.3 : pressed ? 1.18 : 1, scaleY: pressed && dragX !== null ? 1.1 : pressed ? 1.18 : 1 }}
+        transition={dragX !== null ? { type: "spring", stiffness: 900, damping: 45 } : ios.snappy}
       >
         {dark ? <Moon className="w-[17px] h-[17px]" color="#FFFFFF" /> : <Sun className="w-[18px] h-[18px]" color="#FFFFFF" />}
       </motion.span>

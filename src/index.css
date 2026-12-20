@@ -395,6 +395,9 @@
 .liquid-glass.tabbar-glass {
   --lg-bg: rgba(255, 255, 255, 0.03);
   --lg-bg-2: rgba(255, 255, 255, 0.01);
+  /* tepi bercahaya lebih terang: cahaya yang membias di tepi kaca */
+  --lg-rim: rgba(255, 255, 255, 1);
+  --lg-rim-2: rgba(255, 255, 255, 0.75);
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
     inset 0 -1.5px 1px rgba(255, 255, 255, 0.45),
