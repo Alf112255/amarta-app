@@ -395,6 +395,9 @@
 .liquid-glass.tabbar-glass {
   --lg-bg: rgba(255, 255, 255, 0.03);
   --lg-bg-2: rgba(255, 255, 255, 0.01);
+  /* tepi bercahaya lebih terang: cahaya yang membias di tepi kaca */
+  --lg-rim: rgba(255, 255, 255, 1);
+  --lg-rim-2: rgba(255, 255, 255, 0.75);
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
     inset 0 -1.5px 1px rgba(255, 255, 255, 0.45),
@@ -493,6 +496,30 @@
     0 3px 8px rgba(0, 0, 0, 0.55),
     0 0 12px rgba(255, 190, 50, 0.55);
 }
+
+/* Morph antarhalaman (View Transitions): kartu ↔ judul halaman berubah bentuk, sisanya memudar */
+::view-transition-group(*) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+::view-transition-old(root) { animation: 0.22s cubic-bezier(0.32, 0.72, 0, 1) both vt-fade-out; }
+::view-transition-new(root) { animation: 0.38s cubic-bezier(0.32, 0.72, 0, 1) 0.06s both vt-fade-in; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; transform: translateY(8px); } }
+/* navbar, sidebar & tombol melayang tetap di tempat (tidak ikut memudar / tanpa bayangan ganda) */
+::view-transition-old(tabbar),
+::view-transition-old(sidebar),
+::view-transition-old(fab-layer) { display: none; }
+::view-transition-new(tabbar),
+::view-transition-new(sidebar),
+::view-transition-new(fab-layer) { animation: none; }
+/* saat morph berjalan, animasi masuk halaman biasa tidak dipakai */
+.vt-active .page-enter { animation: none; }
+
+/* Panel yang tumbuh dari tombol (menu ☰, konsultasi): isi muncul setelah bentuknya terbuka */
+@keyframes morph-content-in { from { opacity: 0; transform: translateY(6px); } }
+.morph-panel > * { animation: morph-content-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) 0.16s both; }
+@media (prefers-reduced-motion: reduce) { .morph-panel > * { animation: none; } }
 
 /* Detak jantung tombol konsultasi (CSS/GPU, tampilan sama seperti sebelumnya) */
 @keyframes heartbeat {

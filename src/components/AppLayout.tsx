@@ -75,6 +75,10 @@ const ConsultationWidget = () => {
   }, []);
 
   const panel = getPanelLayout(heartPos, isExpanded);
+  // posisi & ukuran tombol hati: titik awal/akhir morph panel
+  const heartRect = heartPos
+    ? { left: heartPos.x, top: heartPos.y, size: HEART_SIZE }
+    : { left: window.innerWidth - HEART_SIZE - 16, top: window.innerHeight - HEART_SIZE - 140, size: HEART_SIZE };
 
   const loadBookingData = () => {
     const saved = localStorage.getItem("booking_details");
@@ -187,7 +191,7 @@ const ConsultationWidget = () => {
   };
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999]">
+    <div className="fixed inset-0 pointer-events-none z-[9999]" style={{ viewTransitionName: "fab-layer" } as React.CSSProperties}>
       <FloatingHeartButton hidden={isOpen} onTap={() => setIsOpen(true)} onPositionChange={setHeartPos} />
 
       <AnimatePresence>
@@ -195,13 +199,14 @@ const ConsultationWidget = () => {
           <motion.div
             role="dialog"
             aria-label="Konsultasi AMARTA"
-            initial={{ opacity: 0, scale: 0.3, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
-            animate={{ opacity: 1, scale: 1, left: panel.left, top: panel.top, width: panel.width, height: panel.height }}
-            exit={{ opacity: 0, scale: 0.3, transition: { ...ios.snappy, opacity: { duration: 0.2 } } }}
-            transition={{ ...ios.sheet, opacity: { duration: 0.25 } }}
-            className="pointer-events-auto absolute liquid-glass-thick overflow-hidden flex flex-col transform-gpu rounded-[35px] will-change-transform"
-            style={{ transformOrigin: panel.origin }}
+            // Morph: panel tumbuh dari bentuk tombol hati (posisi, ukuran & sudut yang sama) lalu kembali ke sana
+            initial={{ opacity: 0.6, left: heartRect.left, top: heartRect.top, width: heartRect.size, height: heartRect.size, borderRadius: 22 }}
+            animate={{ opacity: 1, left: panel.left, top: panel.top, width: panel.width, height: panel.height, borderRadius: 35 }}
+            exit={{ opacity: 0, left: heartRect.left, top: heartRect.top, width: heartRect.size, height: heartRect.size, borderRadius: 22, transition: { ...ios.sheet, opacity: { duration: 0.22, delay: 0.18 } } }}
+            transition={{ ...ios.sheet, opacity: { duration: 0.18 } }}
+            className="morph-panel pointer-events-auto absolute liquid-glass-thick overflow-hidden flex flex-col transform-gpu will-change-transform"
           >
+                <motion.div className="flex flex-col flex-1 min-h-0" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
             <AnimatePresence>
               {isCancelling && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[100] bg-white/95 dark:bg-[#1C1C1E] flex flex-col items-center justify-center text-center p-6">
@@ -342,7 +347,8 @@ const ConsultationWidget = () => {
                 Live Chat
               </button>
             </div>
-          </motion.div>
+                          </motion.div>
+</motion.div>
         )}
       </AnimatePresence>
     </div>
@@ -350,17 +356,18 @@ const ConsultationWidget = () => {
 };
 
 /** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium)  */
-const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
+const GlassMenuButton = ({ onClick, hidden }: { onClick: (rect: DOMRect) => void; hidden: boolean }) => {
   const ref = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 20, scale: 56, blur: 0, lightIntensity: 0.85, magnify: 0.1, rainbow: 0 });
+  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 18, scale: 42, blur: 0, lightIntensity: 1, dispersion: 0.2, magnify: 0.06, rainbow: 0.16 });
   return (
     <motion.button
       ref={ref}
       whileTap={{ scale: 0.85 }}
       transition={ios.bouncy}
       aria-label="Menu"
-      onClick={onClick}
-      style={glass}
+      // tombol ini "mekar" menjadi panel menu (lihat AppLayout) — disembunyikan selama panel terbuka
+      onClick={(e) => onClick(e.currentTarget.getBoundingClientRect())}
+      style={{ ...glass, opacity: hidden ? 0 : 1 }}
       className="liquid-glass tabbar-glass w-[60px] h-[60px] shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
     >
       <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
@@ -373,6 +380,13 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const { confirm: confirmDialog, alert: alertDialog } = useAlert();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  // titik awal/akhir morph panel menu = tombol ☰; tombol tetap tersembunyi sampai panel kembali ke bentuknya
+  const [menuRect, setMenuRect] = useState({ left: 0, top: 0, size: 60 });
+  const [menuMorphing, setMenuMorphing] = useState(false);
+  const drawerW = typeof window === "undefined" ? 320 : window.innerWidth >= 640 ? 320 : Math.round(window.innerWidth * 0.75);
+  const drawer = typeof window === "undefined"
+    ? { left: 0, top: 12, width: drawerW, height: 600 }
+    : { left: window.innerWidth - 12 - drawerW, top: 12, width: drawerW, height: window.innerHeight - 24 };
   // Tema dari ThemeContext: tersimpan di HP sehingga tetap sama saat aplikasi dibuka lagi
   const { isDark, toggleTheme } = useTheme();
 
@@ -417,19 +431,27 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <ConsultationWidget />
       
       {/* Tab bar bawah: hanya HP & tablet (desktop memakai sidebar) */}
-      <div className="lg:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu">
+      <div className="lg:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu" style={{ viewTransitionName: "tabbar" } as React.CSSProperties}>
         <LiquidTabBar items={navItems} />
-        <GlassMenuButton onClick={() => setIsSidebarOpen(true)} />
+        <GlassMenuButton
+          hidden={isSidebarOpen || menuMorphing}
+          onClick={(rect) => {
+            setMenuRect({ left: rect.left, top: rect.top, size: rect.width });
+            setMenuMorphing(true);
+            setIsSidebarOpen(true);
+          }}
+        />
       </div>
 
-      <AnimatePresence>
+      <AnimatePresence onExitComplete={() => setMenuMorphing(false)}>
         {isSidebarOpen && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={ios.ease} onClick={() => setIsSidebarOpen(false)} className="fixed inset-0 bg-black/30 backdrop-blur-[6px] z-[10000]" />
             <motion.div
-              initial={{ x: "110%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "110%" }}
+              // Morph: panel mekar dari tombol ☰ (posisi, ukuran & sudut yang sama) lalu kembali ke sana
+              initial={{ left: menuRect.left, top: menuRect.top, width: menuRect.size, height: menuRect.size, borderRadius: 30 }}
+              animate={{ left: drawer.left, top: drawer.top, width: drawer.width, height: drawer.height, borderRadius: 36 }}
+              exit={{ left: menuRect.left, top: menuRect.top, width: menuRect.size, height: menuRect.size, borderRadius: 30, opacity: [1, 1, 0.6] }}
               transition={ios.sheet}
               drag="x"
               dragConstraints={{ left: 0, right: 0 }}
@@ -437,8 +459,9 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
               onDragEnd={(_, info) => {
                 if (info.offset.x > 80 || info.velocity.x > 500) setIsSidebarOpen(false);
               }}
-              className="liquid-glass-thick fixed right-3 top-3 bottom-3 w-[75vw] sm:w-80 rounded-[36px] z-[10001] p-8 flex flex-col"
+              className="morph-panel liquid-glass-thick fixed overflow-hidden z-[10001] p-8 flex flex-col"
             >
+                <motion.div className="flex flex-col flex-1 min-h-0" exit={{ opacity: 0, transition: { duration: 0.12 } }}>
               <div className="flex justify-between items-center mb-12">
                 <div className="flex items-center gap-2 text-foreground"><div className="w-8 h-8 bg-[#076653] rounded-xl flex items-center justify-center text-white italic font-bold">A</div><h2 className="font-bold text-lg italic tracking-tight">Menu AMARTA</h2></div>
                 <button onClick={() => setIsSidebarOpen(false)} className="p-2 hover:bg-black/5 rounded-full transition-colors text-foreground"><X className="w-6 h-6" /></button>
@@ -454,7 +477,8 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
                   <button onClick={handleLogout} className="w-full flex items-center gap-4 p-4 text-red-500 hover:bg-red dark:hover:bg-red-500/10 rounded-[22px] transition-all group"><LogOut className="w-5 h-5 group-hover:translate-x-1 transition-transform" /><span className="font-bold text-xs">Sign Out</span></button>
                 </div>
               </div>
-            </motion.div>
+                            </motion.div>
+</motion.div>
           </>
         )}
       </AnimatePresence>

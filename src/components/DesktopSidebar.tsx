@@ -242,7 +242,7 @@ const SidebarNav = () => {
  */
 const DesktopSidebar = ({ isDark, onToggleTheme, onLogout }: { isDark: boolean; onToggleTheme: () => void; onLogout: () => void }) => {
   return (
-    <aside className="hidden lg:flex fixed left-4 top-4 bottom-4 w-64 z-50 flex-col liquid-glass-thick rounded-[32px] p-4">
+    <aside className="hidden lg:flex fixed left-4 top-4 bottom-4 w-64 z-50 flex-col liquid-glass-thick rounded-[32px] p-4" style={{ viewTransitionName: "sidebar" } as React.CSSProperties}>
       <div className="relative z-10 flex items-center gap-3 px-2 pt-2 pb-6">
         <AmartaLogo size={40} className="shrink-0" />
         <div>

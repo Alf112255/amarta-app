@@ -74,7 +74,8 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const lensGlassRef = useRef<HTMLDivElement>(null);
   // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
   // kaca benar-benar bening: tanpa blur, bentuknya dari tepi tebal yang membiaskan & bercahaya
-  const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 24, scale: 64, blur: 0, lightIntensity: 0.85, magnify: 0.05, rainbow: 0 });
+  // distorsi tepi sedang + cahaya yang membias di tepi (kilau terang & semburat warna tipis)
+  const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 20, scale: 46, blur: 0, lightIntensity: 1, dispersion: 0.2, magnify: 0.03, rainbow: 0.16 });
   const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 9, scale: 20, blur: 0, dispersion: 0.32, lightIntensity: 0.9, magnify: 0.16, rainbow: 0.22 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);

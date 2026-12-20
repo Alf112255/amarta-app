@@ -12,6 +12,7 @@ import AppLayout from "@/components/AppLayout";
 import { useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
 import { ChevronLeft } from "lucide-react";
+import { morphStyle, withViewTransition } from "@/lib/viewTransition";
 
 type Message = { role: "user" | "assistant"; content: string };
 
@@ -194,11 +195,11 @@ const ChatPage = () => {
           
           {/* --- FIXED iOS STYLE HEADER --- */}
           <header className="shrink-0 pt-12 lg:pt-6 pb-2 px-3 flex items-center z-30">
-            <div className="liquid-glass w-full rounded-[28px] p-2 flex items-center">
+            <div className="liquid-glass w-full rounded-[28px] p-2 flex items-center" style={morphStyle("/chat")}>
             <motion.button
               whileTap={{ scale: 0.86 }}
               transition={ios.snappy}
-              onClick={() => navigate(-1)}
+              onClick={() => withViewTransition(() => navigate(-1))}
               aria-label="Kembali"
               className="liquid-glass rounded-full text-foreground w-10 h-10 shrink-0 flex items-center justify-center"
             >
