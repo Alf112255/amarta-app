@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ios } from "@/lib/motion";
-import ScrollGlassLayers from "@/components/ScrollGlassLayers";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
+import { LightSheen, ScrollSheen, SHEEN_FROM, SHEEN_TO, sheenTransform } from "@/components/LightSheen";
 
 export type TabItem = { id: string; label: string; icon: LucideIcon; path: string };
 
@@ -52,6 +53,16 @@ function runGlide(el: HTMLElement) {
   anim.startTime = glide.start;
 }
 
+/** Kilau cahaya menyapu lensa searah gerakannya (pantulan cahaya saat kaca bergeser). */
+function playSheen(wrap: HTMLElement | null, beam: HTMLElement | null, dir: number) {
+  if (!wrap || !beam || !dir) return;
+  const [a, b] = dir > 0 ? [SHEEN_FROM, SHEEN_TO] : [SHEEN_TO, SHEEN_FROM];
+  wrap.classList.add("is-on");
+  beam.getAnimations().forEach((x) => x.cancel());
+  const anim = beam.animate([{ transform: sheenTransform(a) }, { transform: sheenTransform(b) }], { duration: GLIDE_MS + 120, easing: GLIDE_EASE });
+  anim.onfinish = () => wrap.classList.remove("is-on");
+}
+
 function glideTo(el: HTMLElement, to: number) {
   glide.from = glide.known ? currentX(el) : to;
   glide.to = to;
@@ -61,8 +72,8 @@ function glideTo(el: HTMLElement, to: number) {
 }
 
 /**
- * Tab bar ala iOS 26 dengan kaca tipe "clear": tekan lalu geser jari di sepanjang bar, lensa
- * mengikuti jari, lalu saat dilepas menempel ke tab terdekat dan membuka halamannya.
+ * Tab bar ala iOS 26: tekan lalu geser jari di sepanjang bar, gelembung kaca mengikuti jari
+ * (dengan pantulan cahaya), lalu saat dilepas menempel ke tab terdekat dan membuka halamannya.
  */
 const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   const navigate = useNavigate();
@@ -71,6 +82,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
 
   const navRef = useRef<HTMLElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
+  const lensGlassRef = useRef<HTMLDivElement>(null);
+  const sheenWrap = useRef<HTMLSpanElement>(null);
+  const sheenBeam = useRef<HTMLSpanElement>(null);
+  // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
+  const navGlass = useLiquidRefraction(navRef, { radius: 32, bezel: 16, scale: 36, blur: 2.2, lightIntensity: 0.6, rainbow: 0 });
+  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 22, bezel: 18, scale: 44, blur: 0.8, dispersion: 0.45, lightIntensity: 1, magnify: 0.14 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number; x: number } | null>(null);
@@ -154,8 +171,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     pointer.current = { id: e.pointerId, startX: e.clientX, moved: false, downIndex, x: target };
     setDragging(true);
     updateHover(target);
-    // lensa langsung meluncur ke tab di bawah jari
-    if (lensRef.current) glideTo(lensRef.current, positions.current[downIndex]);
+    // lensa langsung meluncur ke tab di bawah jari, dengan kilau cahaya searah gerakan
+    if (lensRef.current) {
+      const dir = Math.sign(positions.current[downIndex] - glide.to);
+      glideTo(lensRef.current, positions.current[downIndex]);
+      playSheen(sheenWrap.current, sheenBeam.current, dir);
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -175,6 +196,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
         el.getAnimations().forEach((a) => a.cancel());
         el.style.transform = `translate3d(${cur.x}px,0,0)`;
         glide.from = glide.to = cur.x;
+        // kilau mengikuti posisi lensa di sepanjang bar saat digeser
+        const { min, max } = bounds();
+        const t = max > min ? (cur.x - min) / (max - min) : 0;
+        sheenBeam.current?.getAnimations().forEach((a) => a.cancel());
+        sheenWrap.current?.classList.add("is-on");
+        if (sheenBeam.current) sheenBeam.current.style.transform = sheenTransform(SHEEN_FROM + t * (SHEEN_TO - SHEEN_FROM));
       });
     }
   };
@@ -190,7 +217,12 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
     // Ketukan biasa: pakai tab di bawah jari; geser: pakai tab terdekat dari lensa
     const idx = cancelled ? Math.max(activeIndex, 0) : p.moved ? nearestIndex(p.x) : p.downIndex;
     setHoverIndex(idx);
-    if (lensRef.current) glideTo(lensRef.current, positions.current[idx]);
+    if (lensRef.current) {
+      const dir = Math.sign(positions.current[idx] - glide.to);
+      glideTo(lensRef.current, positions.current[idx]);
+      if (dir) playSheen(sheenWrap.current, sheenBeam.current, dir);
+      else sheenWrap.current?.classList.remove("is-on");
+    }
 
     // Pindah halaman setelah lensa sempat bergerak 2 frame di GPU, agar render halaman baru (berat)
     // tidak menunda mulainya animasi
@@ -211,10 +243,11 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
       onPointerMove={onPointerMove}
       onPointerUp={(e) => release(e)}
       onPointerCancel={(e) => release(e, true)}
-      className="glass-clear glass-layered rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none"
+      className="liquid-glass relative rounded-[32px] px-2 py-2 flex items-center gap-1 pointer-events-auto text-foreground touch-none select-none [--lg-bg:rgba(255,255,255,0.1)] [--lg-bg-2:rgba(255,255,255,0.06)] dark:[--lg-bg:rgba(20,22,24,0.18)] dark:[--lg-bg-2:rgba(20,22,24,0.12)] [--lg-shadow:0_10px_28px_-8px_rgba(15,41,33,0.2),inset_0_0_0_1px_rgba(255,255,255,0.7)] dark:[--lg-shadow:0_12px_30px_-8px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.28)]"
+      style={navGlass}
     >
-      {/* kaca clear; pembiasan + pelangi tepi muncul saat konten di belakangnya digulir */}
-      <ScrollGlassLayers radius={32} />
+      {/* pantulan cahaya saat konten di belakang navbar digulir */}
+      <ScrollSheen />
       {/* Lensa: posisinya diatur lewat transform (GPU), bukan render React */}
       <div
         ref={lensRef}
@@ -230,10 +263,20 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
             transition={{ duration: 0.18 }}
           />
           <motion.div
-            className="glass-clear absolute inset-0 rounded-[22px]"
+            ref={lensGlassRef}
+            className={`liquid-glass absolute inset-0 rounded-[22px] [--lg-shadow:0_10px_28px_-6px_rgba(7,102,83,0.45),0_0_0_1px_rgba(7,102,83,0.12)] ${
+              lensGlass.backdropFilter
+                ? "[--lg-bg:rgba(255,255,255,0.14)] [--lg-bg-2:rgba(255,255,255,0.04)]"
+                : "[--lg-bg:rgba(255,255,255,0.55)] [--lg-bg-2:rgba(255,255,255,0.2)] dark:[--lg-bg:rgba(255,255,255,0.2)] dark:[--lg-bg-2:rgba(255,255,255,0.06)]"
+            }`}
+            style={lensGlass}
             animate={{ opacity: dragging ? 1 : 0 }}
             transition={{ duration: 0.18 }}
           />
+          {/* pantulan cahaya yang menyapu lensa saat bergeser */}
+          <span className="absolute inset-0 rounded-[22px] overflow-hidden">
+            <LightSheen ref={sheenBeam} wrapRef={sheenWrap} />
+          </span>
         </motion.div>
       </div>
 
@@ -256,13 +299,13 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
                 ? "text-white"
                 : isShown
                   ? "text-[#076653] dark:text-[#E3EF26]"
-                  : "text-gray-700 dark:text-gray-200"
+                  : "text-gray-600 dark:text-gray-300"
             }`}
           >
             <span className={`flex transition-transform duration-200 ${dragging && isShown ? "scale-110 -translate-y-px" : ""}`}>
               <item.icon className="w-5 h-5 glass-halo-icon" strokeWidth={isShown ? 2.5 : 2} />
             </span>
-            <span className={`text-[10px] font-bold tracking-tight ${onColor ? "" : "glass-halo"}`}>{item.label}</span>
+            <span className={`text-[10px] font-semibold tracking-tight ${onColor ? "" : "glass-halo"}`}>{item.label}</span>
           </button>
         );
       })}

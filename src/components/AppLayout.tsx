@@ -10,7 +10,8 @@ import LiquidTabBar from "@/components/LiquidTabBar";
 import DesktopSidebar from "@/components/DesktopSidebar";
 import { useAlert } from "@/components/AlertPanel";
 import { useTheme } from "@/contexts/ThemeContext";
-import ScrollGlassLayers from "@/components/ScrollGlassLayers";
+import { ScrollSheen } from "@/components/LightSheen";
+import { useLiquidRefraction } from "@/lib/liquidRefraction";
 import LiquidSwitch from "@/components/LiquidSwitch";
 import { DESKTOP_SIDEBAR_SPACE, isDesktop } from "@/lib/layout";
 
@@ -349,17 +350,21 @@ const ConsultationWidget = () => {
   );
 };
 
-/** Tombol menu bulat berbahan kaca "clear" (sama dengan navbar, ringan untuk HP) */
+/** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium) + pantulan cahaya saat digulir */
 const GlassMenuButton = ({ onClick }: { onClick: () => void }) => {
+  const ref = useRef<HTMLButtonElement>(null);
+  const glass = useLiquidRefraction(ref, { radius: 28, bezel: 14, scale: 36, blur: 1.5, lightIntensity: 0.6, magnify: 0.08, rainbow: 0 });
   return (
     <motion.button
-      whileTap={{ scale: 0.88 }}
-      transition={ios.snappy}
+      ref={ref}
+      whileTap={{ scale: 0.85 }}
+      transition={ios.bouncy}
       aria-label="Menu"
       onClick={onClick}
-      className="glass-clear glass-layered w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto"
+      style={glass}
+      className="liquid-glass w-14 h-14 shrink-0 rounded-full flex items-center justify-center pointer-events-auto [--lg-bg:rgba(255,255,255,0.02)] [--lg-bg-2:rgba(255,255,255,0.02)] dark:[--lg-bg:rgba(20,22,24,0.1)] dark:[--lg-bg-2:rgba(20,22,24,0.06)] [--lg-shadow:0_10px_28px_-8px_rgba(15,41,33,0.2),inset_0_0_0_1px_rgba(255,255,255,0.7)] dark:[--lg-shadow:0_12px_30px_-8px_rgba(0,0,0,0.5),inset_0_0_0_1px_rgba(255,255,255,0.28)]"
     >
-      <ScrollGlassLayers radius={28} />
+      <ScrollSheen />
       <Menu className="w-6 h-6 text-foreground relative z-10 glass-halo-icon" />
     </motion.button>
   );
