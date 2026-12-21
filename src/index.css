@@ -513,6 +513,11 @@
 ::view-transition-new(tabbar),
 ::view-transition-new(sidebar),
 ::view-transition-new(fab-layer) { animation: none; }
+/* Nama transisi hanya dipasang selama morph berjalan: elemen ber-nama menjadi "backdrop root"
+   di Chrome, sehingga pembiasan kaca (backdrop-filter) di dalamnya hilang bila dipasang permanen. */
+.vt-active .vt-tabbar { view-transition-name: tabbar; }
+.vt-active .vt-sidebar { view-transition-name: sidebar; }
+.vt-active .vt-fab { view-transition-name: fab-layer; }
 /* saat morph berjalan, animasi masuk halaman biasa tidak dipakai */
 .vt-active .page-enter { animation: none; }
 
@@ -540,9 +545,9 @@
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 
 /* Label & ikon di atas kaca bening (navbar): halo tipis agar tetap terbaca di atas konten apa pun */
-.glass-halo { text-shadow: 0 0 6px rgba(255, 255, 255, 0.95), 0 0 2px rgba(255, 255, 255, 0.9); }
+.glass-halo { text-shadow: 0 0 4px rgba(255, 255, 255, 0.7); }
 .dark .glass-halo { text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8); }
-.glass-halo-icon { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+.glass-halo-icon { filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.6)); }
 .dark .glass-halo-icon { filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.85)); }
 
 /* Mode kaca ringan (perangkat lemah / FPS rendah, lihat lib/glassQuality): tanpa pembiasan SVG,

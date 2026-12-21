@@ -191,7 +191,7 @@ const ConsultationWidget = () => {
   };
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[9999]" style={{ viewTransitionName: "fab-layer" } as React.CSSProperties}>
+    <div className="fixed inset-0 pointer-events-none z-[9999] vt-fab">
       <FloatingHeartButton hidden={isOpen} onTap={() => setIsOpen(true)} onPositionChange={setHeartPos} />
 
       <AnimatePresence>
@@ -358,7 +358,7 @@ const ConsultationWidget = () => {
 /** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium)  */
 const GlassMenuButton = ({ onClick, hidden }: { onClick: (rect: DOMRect) => void; hidden: boolean }) => {
   const ref = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 18, scale: 42, blur: 0, lightIntensity: 1, dispersion: 0.2, magnify: 0.06, rainbow: 0.16 });
+  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 18, scale: 38, blur: 0, lightIntensity: 1.25, dispersion: 0.2, magnify: 0.06, rainbow: 0 });
   return (
     <motion.button
       ref={ref}
@@ -431,7 +431,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <ConsultationWidget />
       
       {/* Tab bar bawah: hanya HP & tablet (desktop memakai sidebar) */}
-      <div className="lg:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu" style={{ viewTransitionName: "tabbar" } as React.CSSProperties}>
+      <div className="lg:hidden fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 px-4 flex justify-center items-center gap-4 sm:gap-6 pointer-events-none transform-gpu vt-tabbar">
         <LiquidTabBar items={navItems} />
         <GlassMenuButton
           hidden={isSidebarOpen || menuMorphing}

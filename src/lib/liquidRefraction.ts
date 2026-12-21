@@ -95,7 +95,7 @@ function sdf(x: number, y: number, hw: number, hh: number, rad: number) {
  * Peta perpindahan (R = geser horizontal, G = geser vertikal, 128 = diam) dan peta kilau
  * (putih dengan alfa = kekuatan cahaya) untuk persegi membulat w × h.
  */
-export function buildGlassMaps(w: number, h: number, p: GlassParams): { displacement: string; specular: string } {
+export function buildGlassMaps(w: number, h: number, p: GlassParams): { displacement: string; specular: string; zoom?: string } {
   const disp = document.createElement("canvas");
   const spec = document.createElement("canvas");
   disp.width = spec.width = w;
@@ -104,6 +104,13 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
   const sctx = spec.getContext("2d");
   if (!dctx || !sctx) return { displacement: "", specular: "" };
   const dimg = dctx.createImageData(w, h);
+  // Peta pembesaran terpisah: diterapkan sekali untuk semua kanal warna, sehingga isi lensa
+  // membesar tanpa pecah warna; dispersi (chromatic aberration) hanya terjadi di tepi yang melengkung.
+  const zcan = document.createElement("canvas");
+  zcan.width = w;
+  zcan.height = h;
+  const zctx = zcan.getContext("2d");
+  const zimg = zctx ? zctx.createImageData(w, h) : null;
   const simg = sctx.createImageData(w, h);
   const hw = w / 2;
   const hh = h / 2;
@@ -160,11 +167,15 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
         }
       }
       // Lensa cembung: ambil latar sedikit lebih dekat ke pusat -> isi kaca tampak diperbesar
-      let sx = nx * mag;
-      let sy = ny * mag;
-      if (zoom && inside >= 0 && maxShift) {
-        sx -= ((x + 0.5 - hw) * zoom) / maxShift;
-        sy -= ((y + 0.5 - hh) * zoom) / maxShift;
+      const sx = nx * mag;
+      const sy = ny * mag;
+      if (zimg) {
+        const zx = zoom && inside >= 0 ? -((x + 0.5 - hw) * zoom) / zoomHalf(w, h, zoom) : 0;
+        const zy = zoom && inside >= 0 ? -((y + 0.5 - hh) * zoom) / zoomHalf(w, h, zoom) : 0;
+        zimg.data[i] = clampByte(128 + zx * 127);
+        zimg.data[i + 1] = clampByte(128 + zy * 127);
+        zimg.data[i + 2] = 128;
+        zimg.data[i + 3] = 255;
       }
       dimg.data[i] = clampByte(128 + sx * 127);
       dimg.data[i + 1] = clampByte(128 + sy * 127);
@@ -178,7 +189,17 @@ export function buildGlassMaps(w: number, h: number, p: GlassParams): { displace
   }
   dctx.putImageData(dimg, 0, 0);
   sctx.putImageData(simg, 0, 0);
-  return { displacement: disp.toDataURL("image/png"), specular: spec.toDataURL("image/png") };
+  let zoomMap: string | undefined;
+  if (zoom && zctx && zimg) {
+    zctx.putImageData(zimg, 0, 0);
+    zoomMap = zcan.toDataURL("image/png");
+  }
+  return { displacement: disp.toDataURL("image/png"), specular: spec.toDataURL("image/png"), zoom: zoomMap };
+}
+
+/** Setengah skala peta pembesaran (pergeseran terbesar = setengah ukuran × zoom). */
+function zoomHalf(w: number, h: number, zoom: number) {
+  return Math.max(1, (Math.max(w, h) / 2) * zoom);
 }
 
 // ------------------------------------------------------------------ filter bersama
@@ -198,7 +219,7 @@ function filterHost(): SVGSVGElement {
 }
 
 /** Isi <filter> SVG: frost -> pembiasan (per kanal warna bila ada dispersion) -> saturasi -> kilau. */
-export function filterMarkup(w: number, h: number, maps: { displacement: string; specular: string }, p: GlassParams) {
+export function filterMarkup(w: number, h: number, maps: { displacement: string; specular: string; zoom?: string }, p: GlassParams) {
   const d = Math.max(0, Math.min(1, p.dispersion));
   const s = p.refraction * (1 + d * 0.5); // skala peta = kanal terkuat (lihat buildGlassMaps)
   const sat = p.saturation ?? 1.6;
@@ -214,7 +235,11 @@ export function filterMarkup(w: number, h: number, maps: { displacement: string;
       : `<feDisplacementMap in="soft" in2="map" scale="${s}" xChannelSelector="R" yChannelSelector="G" result="bent"/>`;
   return (
     `<feImage href="${maps.displacement}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
-    `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" edgeMode="duplicate" result="soft"/>` +
+    (maps.zoom
+      ? `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" edgeMode="duplicate" result="blurred"/>` +
+        `<feImage href="${maps.zoom}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="zmap"/>` +
+        `<feDisplacementMap in="blurred" in2="zmap" scale="${(2 * zoomHalf(w, h, Math.max(0, Math.min(0.25, p.magnify ?? 0)))).toFixed(1)}" xChannelSelector="R" yChannelSelector="G" result="soft"/>`
+      : `<feGaussianBlur in="SourceGraphic" stdDeviation="${p.frost}" edgeMode="duplicate" result="soft"/>`) +
     bend +
     `<feColorMatrix in="bent" type="saturate" values="${sat}" result="sat"/>` +
     `<feImage href="${maps.specular}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
