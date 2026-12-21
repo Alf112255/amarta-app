@@ -57,7 +57,7 @@ const RitualRing = ({ done, total }: { done: number; total: number }) => {
 };
 
 /** Grafik garis mini 7 hari */
-const Sparkline = ({ values }: { values: (number | null)[] }) => {
+const Sparkline = ({ values, color = "#E3EF26" }: { values: (number | null)[]; color?: string }) => {
   const w = 280;
   const h = 44;
   const pts = values.map((v, i) => (v === null ? null : { x: (i / (values.length - 1)) * w, y: h - 6 - (v / 100) * (h - 12) }));
@@ -75,10 +75,10 @@ const Sparkline = ({ values }: { values: (number | null)[] }) => {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-11 overflow-visible" preserveAspectRatio="none">
       {segments.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#E3EF26" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path key={i} d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       ))}
       {pts.map((p, i) =>
-        p ? <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4 : 2.5} fill={i === pts.length - 1 ? "#E3EF26" : "white"} /> : null,
+        p ? <circle key={i} cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4 : 2.5} fill={color} fillOpacity={i === pts.length - 1 ? 1 : 0.55} /> : null,
       )}
     </svg>
   );
@@ -108,6 +108,8 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
   const dayLetters = Array.from({ length: 7 }, (_, i) => DAY_LETTERS[(today.getDay() - 6 + i + 7) % 7]);
 
   return (
+    <div className="flex flex-col gap-4">
+    {/* Sorotan utama: kartu Nrimo Tracker bergambar (sapaan, cuaca, cincin ritual, statistik, pesan) */}
     <div
       className="text-legible rounded-[36px] flex flex-col p-5 relative overflow-hidden shadow-[0_20px_40px_-18px_rgba(7,102,83,0.45)] ring-1 ring-white/40 dark:ring-white/10"
       style={{ backgroundImage: "url('/nrimo-bg.jpg')", backgroundSize: "cover", backgroundPosition: "center" }}
@@ -170,50 +172,54 @@ const NrimoTracker = (props: NrimoTrackerProps) => {
         {props.message}
       </motion.p>
 
-      {/* Ritual harian */}
-      <div className="relative z-10 grid grid-cols-2 gap-2 mt-3">
+    </div>
+
+    {/* Di bawah kartu: ritual harian */}
+    <section>
+      <div className="flex items-baseline justify-between px-1 mb-2">
+        <h3 className="text-[15px] font-bold tracking-tight text-foreground">Ritual hari ini</h3>
+        <span className="text-[12px] font-semibold text-muted-foreground">{done}/{props.rituals.length} selesai</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
         {props.rituals.map((r) => (
           <motion.button
             key={r.key}
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.96 }}
             transition={ios.snappy}
             onClick={r.onClick}
-            className={`rounded-2xl px-3 py-2.5 flex items-center gap-2 text-left ${
-              r.done
-                ? "bg-[#E3EF26]/90 text-[#0C342C] [text-shadow:none] shadow-[inset_0_1px_1px_rgba(255,255,255,0.6)]"
-                : "liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] text-white"
+            className={`rounded-[22px] px-3.5 py-3 flex items-center gap-2.5 text-left ${
+              r.done ? "bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_rgba(7,102,83,0.6)]" : "liquid-glass-card text-foreground"
             }`}
           >
-            <span className="relative z-10 w-6 h-6 flex items-center justify-center shrink-0">
-              {r.done ? <GlassIcon kind="check" size={22} /> : (RITUAL_ICON[r.key] ?? <span className="text-sm">{r.emoji}</span>)}
+            <span className="relative z-10 w-7 h-7 flex items-center justify-center shrink-0">
+              {r.done ? <GlassIcon kind="check" size={24} /> : (RITUAL_ICON[r.key] ?? <span className="text-base">{r.emoji}</span>)}
             </span>
-            <span className="relative z-10 text-[12px] font-semibold leading-tight">
-              {r.label}
-            </span>
+            <span className="relative z-10 text-[13px] font-semibold leading-tight">{r.label}</span>
           </motion.button>
         ))}
       </div>
+    </section>
 
-      {/* 7 hari terakhir */}
-      <motion.button
-        whileTap={{ scale: 0.98 }}
-        transition={ios.snappy}
-        onClick={props.onOpenTrends}
-        className="liquid-glass [--lg-bg:rgba(0,0,0,0.2)] [--lg-bg-2:rgba(0,0,0,0.08)] relative z-10 rounded-2xl px-4 pt-3 pb-2 mt-3 text-left text-white"
-      >
-        <div className="relative z-10 flex items-center justify-between">
-          <span className="text-[11px] font-semibold opacity-90">Ketenangan 7 hari terakhir</span>
-          <ChevronRight className="w-4 h-4 opacity-70" />
+    {/* Di bawah kartu: ketenangan 7 hari terakhir */}
+    <motion.button
+      whileTap={{ scale: 0.98 }}
+      transition={ios.snappy}
+      onClick={props.onOpenTrends}
+      className="liquid-glass-card rounded-[24px] px-4 pt-3 pb-2.5 text-left text-foreground"
+    >
+      <div className="relative z-10 flex items-center justify-between">
+        <span className="text-[13px] font-semibold">Ketenangan 7 hari terakhir</span>
+        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+      </div>
+      <div className="relative z-10 mt-1 text-primary dark:text-[#9FD8B8]">
+        <Sparkline values={props.last7} color="currentColor" />
+        <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5">
+          {dayLetters.map((d, i) => (
+            <span key={i} className={i === 6 ? "font-bold text-foreground" : ""}>{d}</span>
+          ))}
         </div>
-        <div className="relative z-10 mt-1">
-          <Sparkline values={props.last7} />
-          <div className="flex justify-between text-[10px] opacity-60 mt-0.5">
-            {dayLetters.map((d, i) => (
-              <span key={i} className={i === 6 ? "font-bold opacity-100" : ""}>{d}</span>
-            ))}
-          </div>
-        </div>
-      </motion.button>
+      </div>
+    </motion.button>
     </div>
   );
 };

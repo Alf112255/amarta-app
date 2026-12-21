@@ -1,3 +1,4 @@
+import AmartaMascot, { type MascotMood } from "@/components/AmartaMascot";
 import { useId, type ReactNode } from "react";
 
 /**
@@ -261,18 +262,10 @@ const MOOD_STYLE: { glow: [string, string]; ink: string; face: (ink: string) => 
   },
 ];
 
+const MASCOT_MOODS: MascotMood[] = ["senang", "biasa", "sedih", "cemas", "marah"];
+
+/** Wajah mood (indeks MOODS: Senang, Biasa, Sedih, Cemas, Marah) memakai maskot AMARTA. */
 export function GlassMood({ mood, size = 28, className, title }: { mood: number; size?: number; className?: string; title?: string }) {
-  const uid = `gm-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const style = MOOD_STYLE[Math.max(0, Math.min(MOOD_STYLE.length - 1, mood))];
-  return (
-    <Svg size={size} className={className} title={title}>
-      <Frosted
-        uid={uid}
-        glow={style.glow}
-        front={[{ d: "M30 12 A22 22 0 1 1 29.99 12 Z" }]}
-        tint={0.44}
-        glyph={style.face(style.ink)}
-      />
-    </Svg>
-  );
+  const kind = MASCOT_MOODS[Math.max(0, Math.min(MASCOT_MOODS.length - 1, mood))];
+  return <AmartaMascot mood={kind} size={size} className={className} title={title} />;
 }

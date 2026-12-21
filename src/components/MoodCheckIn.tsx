@@ -82,8 +82,8 @@ const MoodCheckIn = () => {
             className="relative flex-1 flex flex-col items-center justify-center py-3 rounded-[20px]"
           >
             {selected === i && <motion.div layoutId="mood-pill" transition={ios.bouncy} className="liquid-glass absolute inset-0 rounded-[20px]" />}
-            <motion.span animate={{ scale: selected === i ? 1.08 : 1 }} transition={ios.bouncy} className="z-10 relative flex">
-              <GlassMood mood={i} size={34} />
+            <motion.span animate={{ scale: selected === i ? 1.12 : selected === null ? 1 : 0.9, opacity: selected === null || selected === i ? 1 : 0.7 }} transition={ios.bouncy} className="z-10 relative flex">
+              <GlassMood mood={i} size={46} />
             </motion.span>
           </motion.button>
         ))}
