@@ -358,7 +358,7 @@ const ConsultationWidget = () => {
 /** Tombol menu bulat berbahan Liquid Glass (dengan pembiasan di Chromium)  */
 const GlassMenuButton = ({ onClick, hidden }: { onClick: (rect: DOMRect) => void; hidden: boolean }) => {
   const ref = useRef<HTMLButtonElement>(null);
-  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 18, scale: 38, blur: 0, lightIntensity: 1.25, dispersion: 0.28, magnify: 0.06, rainbow: 0 });
+  const glass = useLiquidRefraction(ref, { radius: 30, bezel: 18, scale: 38, blur: 0, lightIntensity: 1.25, dispersion: 0.2, magnify: 0.06, rainbow: 0 });
   return (
     <motion.button
       ref={ref}
