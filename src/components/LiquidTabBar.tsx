@@ -76,7 +76,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   // kaca benar-benar bening: tanpa blur, bentuknya dari tepi tebal yang membiaskan & bercahaya
   // distorsi tepi sedang + cahaya yang membias di tepi (kilau terang & semburat warna tipis)
   const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 20, scale: 40, blur: 0, lightIntensity: 1.25, dispersion: 0.2, magnify: 0.03, rainbow: 0 });
-  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 8, scale: 8, blur: 0, dispersion: 0.18, lightIntensity: 1, magnify: 0.07, rainbow: 0 });
+  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 10, scale: 12, blur: 0, dispersion: 0.3, lightIntensity: 1, magnify: 0, rainbow: 0 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number; x: number } | null>(null);
@@ -226,7 +226,7 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
         ref={lensRef}
         aria-hidden
         className="absolute top-2 bottom-2 left-0 pointer-events-none will-change-transform"
-        style={{ width: itemWidth || 64, opacity: hasActive && itemWidth ? 1 : 0, zIndex: 0, transition: "opacity 0.2s" }}
+        style={{ width: itemWidth || 64, opacity: hasActive && itemWidth ? 1 : 0, zIndex: dragging ? 20 : 0, transition: "opacity 0.2s" }}
       >
         {/* saat digeser: gelembung kaca membesar melewati tinggi bar, seperti lensa pembesar iOS */}
         <motion.div className="absolute inset-0" animate={{ scaleX: dragging ? 1.22 : 1, scaleY: dragging ? 1.32 : 1 }} transition={ios.snappy}>
@@ -264,8 +264,6 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
             className={`relative z-10 flex flex-col items-center justify-center gap-1 w-[64px] sm:w-[80px] py-2 rounded-[26px] transition-[color,transform] duration-200 ${
               onActive ? "text-white" : isShown ? "text-primary" : "text-foreground/80"
             }`}
-            // di bawah gelembung saat digeser: ikon tampil tajam di atas kaca & sedikit membesar (bukan salinan terbiaskan)
-            style={{ transform: isShown && dragging ? "scale(1.14)" : undefined }}
           >
             <item.icon className={`w-[22px] h-[22px] ${isShown ? "" : "glass-halo-icon"}`} strokeWidth={isShown ? 2.4 : 2} />
             <span className={`text-[11px] font-semibold tracking-tight leading-none ${isShown ? "" : "glass-halo"}`}>{item.label}</span>
