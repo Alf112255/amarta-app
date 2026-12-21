@@ -75,8 +75,8 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
   // Pembiasan Liquid Glass (Chromium); browser lain tetap memakai kaca biasa
   // kaca benar-benar bening: tanpa blur, bentuknya dari tepi tebal yang membiaskan & bercahaya
   // distorsi tepi sedang + cahaya yang membias di tepi (kilau terang & semburat warna tipis)
-  const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 20, scale: 46, blur: 0, lightIntensity: 1, dispersion: 0.2, magnify: 0.03, rainbow: 0.16 });
-  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 9, scale: 20, blur: 0, dispersion: 0.32, lightIntensity: 0.9, magnify: 0.16, rainbow: 0.22 });
+  const navGlass = useLiquidRefraction(navRef, { radius: 34, bezel: 20, scale: 40, blur: 0, lightIntensity: 1.25, dispersion: 0.28, magnify: 0.03, rainbow: 0 });
+  const lensGlass = useLiquidRefraction(lensGlassRef, { radius: 26, bezel: 8, scale: 8, blur: 0, dispersion: 0.18, lightIntensity: 1, magnify: 0.07, rainbow: 0 });
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const positions = useRef<number[]>([]);
   const pointer = useRef<{ id: number; startX: number; moved: boolean; downIndex: number; x: number } | null>(null);
@@ -262,11 +262,11 @@ const LiquidTabBar = ({ items }: { items: TabItem[] }) => {
             }}
             aria-current={i === activeIndex ? "page" : undefined}
             className={`relative z-10 flex flex-col items-center justify-center gap-1 w-[64px] sm:w-[80px] py-2 rounded-[26px] transition-colors duration-200 ${
-              onActive ? "text-white" : "text-foreground/85"
+              onActive ? "text-white" : isShown ? "text-primary" : "text-foreground/80"
             }`}
           >
-            <item.icon className={`w-[22px] h-[22px] ${onActive ? "" : "glass-halo-icon"}`} strokeWidth={isShown ? 2.4 : 2} />
-            <span className={`text-[11px] font-semibold tracking-tight leading-none ${onActive ? "" : "glass-halo"}`}>{item.label}</span>
+            <item.icon className={`w-[22px] h-[22px] ${isShown ? "" : "glass-halo-icon"}`} strokeWidth={isShown ? 2.4 : 2} />
+            <span className={`text-[11px] font-semibold tracking-tight leading-none ${isShown ? "" : "glass-halo"}`}>{item.label}</span>
           </button>
         );
       })}
